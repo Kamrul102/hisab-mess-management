@@ -1721,6 +1721,14 @@ function startDemoMode() {
         managerPin: "1234",
         language: "bn",
         privacy: "private",
+        bazaarDuty: "রাকিব হাসান",
+        paymentSettings: {
+            bkash: "01711-223344",
+            nagad: "01822-334455",
+            bkashQr: "",
+            nagadQr: ""
+        },
+        paymentRequests: [],
         mealTimes: { meal1: "13:00", meal2: "21:00" },
         menu: {
             meal1: ["ভাত", "মুরগির মাংস", "ডাল"],
@@ -1811,10 +1819,10 @@ function exitDemoMode() {
         language: "en",
         mealTimes: { meal1: "10:00", meal2: "20:00" },
         privacy: "private",
-        bazaarDuty: "রাকিব হাসান",
+        bazaarDuty: "",
         paymentSettings: {
-            bkash: "01711-223344",
-            nagad: "01822-334455",
+            bkash: "",
+            nagad: "",
             bkashQr: "",
             nagadQr: ""
         },
