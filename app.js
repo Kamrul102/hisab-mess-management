@@ -1,7 +1,3 @@
-// Global fallback references for Firebase services
-var auth = (typeof window !== "undefined" && window.auth) ? window.auth : (typeof auth !== "undefined" ? auth : null);
-var db = (typeof window !== "undefined" && window.db) ? window.db : (typeof db !== "undefined" ? db : null);
-
 const KEY = "hisab_guideline_v1";
 
 let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
@@ -128,7 +124,7 @@ async function save() {
     }
 
     try {
-        if (!auth.currentUser) {
+        if (typeof auth === "undefined" || !auth || !auth.currentUser || typeof db === "undefined" || !db) {
             console.log("Firebase save skipped: user not logged in");
             return;
         }
@@ -230,7 +226,7 @@ async function loadMessData() {
 
     try {
 
-        if (!auth.currentUser) {
+        if (typeof auth === "undefined" || !auth || !auth.currentUser || typeof db === "undefined" || !db) {
             console.log("Mess data load skipped: user not logged in");
             return false;
         }
@@ -351,6 +347,18 @@ async function loadMessData() {
             state.language = messData.language;
         }
 
+        if (messData.paymentSettings && typeof messData.paymentSettings === "object") {
+            state.paymentSettings = messData.paymentSettings;
+        }
+
+        if (Array.isArray(messData.paymentRequests)) {
+            state.paymentRequests = messData.paymentRequests;
+        }
+
+        if (messData.bazaarDuty !== undefined) {
+            state.bazaarDuty = messData.bazaarDuty;
+        }
+
         /*
            NOTE: managerUnlocked is intentionally NOT restored from
            Firebase. Whether the Manager PIN is unlocked should stay
@@ -377,7 +385,7 @@ async function loadMessData() {
 let messListenerUnsubscribe = null;
 
 function startMessRealtimeListener(messCode) {
-    if (!messCode || typeof db === "undefined" || !db) return;
+    if (isDemoMode || !messCode || typeof db === "undefined" || !db) return;
     if (messListenerUnsubscribe) {
         messListenerUnsubscribe();
         messListenerUnsubscribe = null;
@@ -422,6 +430,9 @@ function startMessRealtimeListener(messCode) {
             if (remote.mealTimes) state.mealTimes = remote.mealTimes;
             if (Array.isArray(remote.menuOptions)) state.menuOptions = remote.menuOptions;
             if (remote.privacy !== undefined) state.privacy = remote.privacy;
+            if (remote.paymentSettings && typeof remote.paymentSettings === "object") state.paymentSettings = remote.paymentSettings;
+            if (Array.isArray(remote.paymentRequests)) state.paymentRequests = remote.paymentRequests;
+            if (remote.bazaarDuty !== undefined) state.bazaarDuty = remote.bazaarDuty;
             if (remote.memberPhones && typeof remote.memberPhones === "object") {
                 state.memberPhones = Object.assign({}, state.memberPhones || {}, remote.memberPhones);
             }
@@ -539,7 +550,7 @@ function mergeById(remoteArr, localArr) {
 async function flushPendingSync() {
     if (!navigator.onLine) return;
     if (!pendingSync) return;
-    if (!auth.currentUser) return;
+    if (typeof auth === "undefined" || !auth || !auth.currentUser || typeof db === "undefined" || !db) return;
 
     const messCode =
         state.messCode ||
@@ -1477,37 +1488,8 @@ async function login() {
          */
 
         if (!identity.includes("@")) {
-
-            /*
-             * If user enters phone number,
-             * find the matching user in Firestore.
-             */
-
-            const snapshot =
-                await db
-                .collection("users")
-                .where(
-                    "phone",
-                    "==",
-                    identity
-                )
-                .limit(1)
-                .get();
-
-
-            if (snapshot.empty) {
-
-                alert(
-                    "No account found with this phone number."
-                );
-
-                return;
-            }
-
-
-            email =
-                snapshot.docs[0].data().email;
-
+            alert("লগইন করতে আপনার Gmail ঠিকানা ও পাসওয়ার্ড দিন। (ফোন নম্বর দিয়ে সরাসরি লগইন নিরাপত্তার জন্য বন্ধ রয়েছে)");
+            return;
         }
 
 
@@ -1829,6 +1811,14 @@ function exitDemoMode() {
         language: "en",
         mealTimes: { meal1: "10:00", meal2: "20:00" },
         privacy: "private",
+        bazaarDuty: "রাকিব হাসান",
+        paymentSettings: {
+            bkash: "01711-223344",
+            nagad: "01822-334455",
+            bkashQr: "",
+            nagadQr: ""
+        },
+        paymentRequests: [],
         memberPhones: {}
     };
 
@@ -2064,6 +2054,15 @@ function renderProfilePhoto() {
 /* =========================================================
    MODALS
 ========================================================= */
+
+function closeProfileSubPage(which) {
+    var id = which === "settings" ? "profileSettingsArea" : "profileHistoryArea";
+    var el = document.getElementById(id);
+    if (el) {
+        el.classList.add("hidden");
+        el.style.display = "none";
+    }
+}
 
 function closeModal(id) {
     const el = document.getElementById(id);
@@ -3176,7 +3175,7 @@ function renderAccounts() {
                                 <div>
 
                                     <b>
-                                        ${escapeHtml(e.desc)}
+                                        ${escapeHtml(e.desc || e.text || "")}
                                     </b>
 
                                     ${
@@ -3280,7 +3279,7 @@ function renderAnalyticsChart(income, expense) {
     (state.entries || []).forEach(function (e) {
         if (e.type === "expense") {
             const amt = Number(e.amount || 0);
-            const text = (e.text || "").toLowerCase();
+            const text = (e.desc || e.text || "").toLowerCase();
             if (text.includes("বাজার") || text.includes("bazaar") || text.includes("bazar") || text.includes("chicken") || text.includes("fish") || text.includes("egg") || text.includes("meat")) {
                 bazaar += amt;
             } else if (text.includes("গ্যাস") || text.includes("বিদ্যুৎ") || text.includes("bill") || text.includes("gas") || text.includes("current") || text.includes("wifi")) {
@@ -3349,7 +3348,7 @@ function exportToCsv() {
         const type = e.type === "income" ? "Income (জমা)" : "Expense (খরচ)";
         const member = `"${(e.member || "").replace(/"/g, '""')}"`;
         const amount = Number(e.amount || 0).toFixed(2);
-        const details = `"${(e.text || "").replace(/"/g, '""')}"`;
+        const details = `"${(e.desc || e.text || "").replace(/"/g, '""')}"`;
         const date = `"${(e.date || "").replace(/"/g, '""')}"`;
 
         csvContent += `${type},${member},${amount},${details},${date}\n`;
@@ -6546,11 +6545,13 @@ function approvePayment(id) {
     req.status = "approved";
     // Add as income entry
     state.entries.push({
+        id: typeof generateId === "function" ? generateId() : String(Date.now()),
+        ts: Date.now(),
         type: "income",
         member: req.member,
         desc: req.service + " জমা (TrxID: " + req.trxId + ")",
         amount: req.amount,
-        date: new Date().toISOString()
+        date: typeof today === "function" ? today() : new Date().toISOString().slice(0, 10)
     });
     save();
     if (typeof renderAccounts === "function") renderAccounts();

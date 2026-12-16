@@ -17,8 +17,8 @@ try {
     console.warn("Firebase initializeApp:", e);
 }
 
-const db = (typeof firebase !== "undefined" && typeof firebase.firestore === "function") ? firebase.firestore() : null;
-const auth = (typeof firebase !== "undefined" && typeof firebase.auth === "function") ? firebase.auth() : null;
+var db = (typeof firebase !== "undefined" && typeof firebase.firestore === "function") ? firebase.firestore() : null;
+var auth = (typeof firebase !== "undefined" && typeof firebase.auth === "function") ? firebase.auth() : null;
 
 window.db = db;
 window.auth = auth;

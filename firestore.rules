@@ -74,7 +74,8 @@ service cloud.firestore {
         'messCode', 'manager', 'managerPhone', 'managerRole', 'managerPin',
         'managerUnlocked', 'members', 'memberPhones', 'meals', 'entries',
         'history', 'notices', 'menu', 'menuOptions', 'language', 'mealTimes',
-        'privacy', 'user', 'verification', 'updatedAt', 'createdAt'
+        'privacy', 'user', 'verification', 'paymentSettings', 'paymentRequests',
+        'bazaarDuty', 'updatedAt', 'createdAt'
       ]) &&
       // Document code must match route ID
       (data.messCode is string && data.messCode == messCode && data.messCode.size() >= 3 && data.messCode.size() <= 32) &&
@@ -96,6 +97,9 @@ service cloud.firestore {
       (!('privacy' in data) || (data.privacy is string || data.privacy is bool || data.privacy is map)) &&
       (!('user' in data) || data.user == null || data.user is map) &&
       (!('verification' in data) || data.verification == null || data.verification is map) &&
+      (!('paymentSettings' in data) || data.paymentSettings is map) &&
+      (!('paymentRequests' in data) || (data.paymentRequests is list && data.paymentRequests.size() <= 500)) &&
+      (!('bazaarDuty' in data) || (data.bazaarDuty is string && data.bazaarDuty.size() <= 100)) &&
       (!('updatedAt' in data) || data.updatedAt is timestamp) &&
       (!('createdAt' in data) || data.createdAt is timestamp);
     }
