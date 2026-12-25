@@ -1731,9 +1731,23 @@ function startDemoMode() {
         paymentRequests: [],
         mealTimes: { meal1: "13:00", meal2: "21:00" },
         menu: {
-            meal1: ["ভাত", "মুরগির মাংস", "ডাল"],
+            breakfast: ["রুটি", "ডিম ভাজি", "ডাল"],
+            meal1: ["ভাত", "মুরগির মাংস", "ডাল", "সবজি"],
             meal2: ["ভাত", "রুই মাছ", "সবজি"]
         },
+        cookingStatus: {
+            breakfast: "done",
+            lunch: "cooking",
+            dinner: "planned"
+        },
+        bazaarList: [
+            { id: "b1", name: "চাল", qty: "5 কেজি", done: true },
+            { id: "b2", name: "পেঁয়াজ", qty: "2 কেজি", done: false },
+            { id: "b3", name: "মুরগি", qty: "3 কেজি", done: false },
+            { id: "b4", name: "আলু", qty: "3 কেজি", done: false },
+            { id: "b5", name: "সবজি", qty: "প্রয়োজনমতো", done: false },
+            { id: "b6", name: "তেল", qty: "2 লিটার", done: false }
+        ],
         menuOptions: ["ভাত", "মাছ", "ডাল", "ডিম", "মুরগি", "গরুর মাংস", "সবজি"],
         members: ["সাকিব (Manager)", "তানভীর আহমেদ", "রাকিব হাসান", "সাজিদুর রহমান"],
         memberPhones: {
@@ -1741,6 +1755,12 @@ function startDemoMode() {
             "তানভীর আহমেদ": "01822-334455",
             "রাকিব হাসান": "01933-445566",
             "সাজিদুর রহমান": "01644-556677"
+        },
+        memberMeta: {
+            "সাকিব (Manager)": { room: "201", joinDate: "2025-01-10", status: "active" },
+            "তানভীর আহমেদ": { room: "202", joinDate: "2025-01-12", status: "active" },
+            "রাকিব হাসান": { room: "203", joinDate: "2025-01-15", status: "active" },
+            "সাজিদুর রহমান": { room: "204", joinDate: "2025-01-18", status: "active" }
         },
         user: {
             uid: "demo-guest-uid",
@@ -1771,10 +1791,10 @@ function startDemoMode() {
     };
 
     demoState.meals[today] = {
-        "সাকিব (Manager)": { meal1: 1, meal2: 1, guest: 0 },
-        "তানভীর আহমেদ": { meal1: 1, meal2: 1, guest: 0 },
-        "রাকিব হাসান": { meal1: 0, meal2: 1, guest: 0 },
-        "সাজিদুর রহমান": { meal1: 1, meal2: 0, guest: 1 }
+        "সাকিব (Manager)": { breakfast: 1, meal1: 1, meal2: 1, guest: 0 },
+        "তানভীর আহমেদ": { breakfast: 1, meal1: 1, meal2: 1, guest: 0 },
+        "রাকিব হাসান": { breakfast: 0, meal1: 1, meal2: 0, guest: 0 },
+        "সাজিদুর রহমান": { breakfast: 1, meal1: 0, meal2: 1, guest: 1 }
     };
     demoState.meals[yesterday] = {
         "সাকিব (Manager)": { meal1: 1, meal2: 1, guest: 0 },
@@ -6903,6 +6923,974 @@ if (_originalLogout) {
     logout = function () {
         closeMobileDrawer();
         hideBottomNav();
+        if (typeof closeUserDropdown === "function") closeUserDropdown();
+        document.body.classList.remove("hm-members-active");
         return _originalLogout.apply(this, arguments);
     };
 }
+
+/* =========================================================
+   HISAB EMERALD DASHBOARD CONTROLLER (v8)
+========================================================= */
+
+function ensureDashboardDefaults() {
+    if (!state.cookingStatus || typeof state.cookingStatus !== "object") {
+        state.cookingStatus = {
+            breakfast: "done",
+            lunch: "cooking",
+            dinner: "planned"
+        };
+    }
+    if (!Array.isArray(state.bazaarList)) {
+        state.bazaarList = [
+            { id: "b1", name: "চাল", qty: "5 কেজি", done: false },
+            { id: "b2", name: "পেঁয়াজ", qty: "2 কেজি", done: false },
+            { id: "b3", name: "মুরগি", qty: "3 কেজি", done: false },
+            { id: "b4", name: "আলু", qty: "3 কেজি", done: false },
+            { id: "b5", name: "সবজি", qty: "প্রয়োজনমতো", done: false },
+            { id: "b6", name: "তেল", qty: "2 লিটার", done: false }
+        ];
+    }
+    if (!state.menu || typeof state.menu !== "object") {
+        state.menu = { breakfast: [], meal1: [], meal2: [] };
+    }
+}
+
+function formatHeaderDate() {
+    try {
+        var now = new Date();
+        var day = now.getDate();
+        var month = now.toLocaleString("en-US", { month: "long" });
+        var year = now.getFullYear();
+        var weekday = now.toLocaleString("en-US", { weekday: "long" });
+        return day + " " + month + " " + year + ", " + weekday;
+    } catch (e) {
+        return new Date().toDateString();
+    }
+}
+
+function formatShortDate() {
+    try {
+        var now = new Date();
+        return now.getDate() + " " + now.toLocaleString("en-US", { month: "short" });
+    } catch (e) {
+        return "Today";
+    }
+}
+
+function formatBDT(amount) {
+    var num = Math.round(Number(amount) || 0);
+    return "৳ " + num.toLocaleString("en-US");
+}
+
+function toggleUserDropdown(event) {
+    if (event) event.stopPropagation();
+    var dd = document.getElementById("hbUserDropdown");
+    if (dd) dd.classList.toggle("hidden");
+}
+
+function closeUserDropdown() {
+    var dd = document.getElementById("hbUserDropdown");
+    if (dd) dd.classList.add("hidden");
+}
+
+document.addEventListener("click", function (event) {
+    if (!event.target.closest(".hb-user-menu-wrap")) {
+        closeUserDropdown();
+    }
+});
+
+function openHelpModal() {
+    var modal = document.getElementById("helpModal");
+    if (!modal) return;
+    var codeEl = document.getElementById("helpMessCode");
+    var mgrEl = document.getElementById("helpManagerName");
+    var phoneEl = document.getElementById("helpManagerPhone");
+    if (codeEl) codeEl.textContent = state.messCode || localStorage.getItem("messCode") || "Not set";
+    if (mgrEl) mgrEl.textContent = state.manager || "Not set";
+    var ph = state.managerPhone || (state.user && state.manager === state.user.name ? state.user.phone : "");
+    if (phoneEl) {
+        phoneEl.textContent = ph || "Not set";
+        if (ph) phoneEl.href = "tel:" + ph;
+        else phoneEl.removeAttribute("href");
+    }
+    modal.classList.remove("hidden");
+}
+
+function closeHelpModal() {
+    var modal = document.getElementById("helpModal");
+    if (modal) modal.classList.add("hidden");
+}
+
+function openDepositsShortcut(btn) {
+    tab("accounts", btn);
+    if (typeof openPaymentModal === "function") {
+        openPaymentModal();
+    }
+}
+
+function openExpensesShortcut(btn) {
+    if (btn) {
+        tab("accounts", btn);
+    }
+    if (typeof isManager === "function" && isManager() && state.managerUnlocked && typeof openEntryPage === "function") {
+        if (typeof setEntryType === "function") setEntryType("expense");
+        openEntryPage();
+    } else if (!btn) {
+        if (typeof openManagerPanel === "function") {
+            openManagerPanel();
+        }
+    }
+}
+
+function handleQuickAddMember() {
+    if (typeof openMemberFormModal === "function") {
+        openMemberFormModal("add");
+    } else if (typeof manageMembers === "function") {
+        manageMembers();
+    }
+}
+
+function quickSetAllTodayMeals(val) {
+    if (!state.user) return;
+    var dayKey = todayKey();
+    if (!state.meals) state.meals = {};
+    if (!state.meals[dayKey]) state.meals[dayKey] = {};
+    var userName = state.user.name || (state.members && state.members[0]) || "";
+    if (!userName) return;
+    if (!state.meals[dayKey][userName]) {
+        state.meals[dayKey][userName] = { breakfast: 0, meal1: 0, meal2: 0, guest: 0 };
+    }
+    state.meals[dayKey][userName].breakfast = val ? 1 : 0;
+    state.meals[dayKey][userName].meal1 = val ? 1 : 0;
+    state.meals[dayKey][userName].meal2 = val ? 1 : 0;
+    save();
+    if (typeof log === "function") {
+        log(userName + " সব আজকের মিল → " + (val ? "ON" : "OFF"));
+    }
+    if (typeof updateQuickActionUI === "function") updateQuickActionUI();
+    renderAll();
+}
+
+function toggleDashMemberMeal(memberName, field) {
+    var isSelf = state.user && state.user.name === memberName;
+    var canManager = typeof isManager === "function" && isManager() && state.managerUnlocked;
+    if (!isSelf && !canManager) {
+        showCopyToast("শুধু নিজের বা Unlock করা Manager মিল বদলাতে পারবে");
+        return;
+    }
+    var dayKey = todayKey();
+    if (!state.meals) state.meals = {};
+    if (!state.meals[dayKey]) state.meals[dayKey] = {};
+    if (!state.meals[dayKey][memberName]) {
+        state.meals[dayKey][memberName] = { breakfast: 0, meal1: 0, meal2: 0, guest: 0 };
+    }
+    var cur = Number(state.meals[dayKey][memberName][field]) || 0;
+    state.meals[dayKey][memberName][field] = cur > 0 ? 0 : 1;
+    save();
+    if (typeof updateQuickActionUI === "function") updateQuickActionUI();
+    renderAll();
+}
+
+function cycleCookingStatus(mealSlot) {
+    ensureDashboardDefaults();
+    var order = ["planned", "cooking", "done"];
+    var current = state.cookingStatus[mealSlot] || "planned";
+    var next = order[(order.indexOf(current) + 1) % order.length];
+    state.cookingStatus[mealSlot] = next;
+    save();
+    renderDashboard();
+}
+
+function toggleDashBazaarAdd() {
+    var row = document.getElementById("dashBazaarAddRow");
+    if (!row) return;
+    row.classList.toggle("hidden");
+    if (!row.classList.contains("hidden")) {
+        var inp = document.getElementById("dashBazaarNameInput");
+        if (inp) inp.focus();
+    }
+}
+
+function addBazaarItem(name, qty) {
+    var cleanName = String(name || "").trim();
+    var cleanQty = String(qty || "").trim() || "প্রয়োজনমতো";
+    if (!cleanName) return false;
+    ensureDashboardDefaults();
+    state.bazaarList.push({
+        id: "b_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        name: cleanName,
+        qty: cleanQty,
+        done: false
+    });
+    save();
+    renderDashboard();
+    renderBazaarPage();
+    return true;
+}
+
+function addBazaarItemFromDash() {
+    var nameEl = document.getElementById("dashBazaarNameInput");
+    var qtyEl = document.getElementById("dashBazaarQtyInput");
+    if (!nameEl) return;
+    if (addBazaarItem(nameEl.value, qtyEl ? qtyEl.value : "")) {
+        nameEl.value = "";
+        if (qtyEl) qtyEl.value = "";
+    }
+}
+
+function addBazaarItemFromPage() {
+    var nameEl = document.getElementById("bazaarPageNameInput");
+    var qtyEl = document.getElementById("bazaarPageQtyInput");
+    if (!nameEl) return;
+    if (addBazaarItem(nameEl.value, qtyEl ? qtyEl.value : "")) {
+        nameEl.value = "";
+        if (qtyEl) qtyEl.value = "";
+    }
+}
+
+function toggleBazaarDone(id) {
+    ensureDashboardDefaults();
+    var item = state.bazaarList.find(function (x) { return x.id === id; });
+    if (!item) return;
+    item.done = !item.done;
+    save();
+    renderDashboard();
+    renderBazaarPage();
+}
+
+function deleteBazaarItem(id) {
+    ensureDashboardDefaults();
+    state.bazaarList = state.bazaarList.filter(function (x) { return x.id !== id; });
+    save();
+    renderDashboard();
+    renderBazaarPage();
+}
+
+function renderBazaarItemsInto(containerEl, limit) {
+    if (!containerEl) return;
+    ensureDashboardDefaults();
+    var items = Array.isArray(state.bazaarList) ? state.bazaarList : [];
+    var view = limit ? items.slice(0, limit) : items;
+    if (!view.length) {
+        containerEl.innerHTML = '<div style="padding:18px 8px;text-align:center;color:var(--hb-muted);font-size:13px">কোনো বাজার আইটেম যোগ করা হয়নি</div>';
+        return;
+    }
+    containerEl.innerHTML = view.map(function (item) {
+        return '<div class="hb-bazaar-row ' + (item.done ? "is-checked" : "") + '">' +
+            '<label class="hb-bazaar-check-label">' +
+                '<input type="checkbox" ' + (item.done ? "checked" : "") + ' onchange="toggleBazaarDone(\'' + escapeJs(item.id) + '\')">' +
+                '<span class="hb-bazaar-item-name">' + escapeHtml(item.name) + '</span>' +
+            '</label>' +
+            '<span class="hb-bazaar-qty">' + escapeHtml(item.qty || "") + '</span>' +
+            '<button type="button" class="hb-bazaar-del" title="Remove" onclick="deleteBazaarItem(\'' + escapeJs(item.id) + '\')">✕</button>' +
+        '</div>';
+    }).join("");
+}
+
+function renderDashboard() {
+    ensureDashboardDefaults();
+
+    // Header info
+    var u = state.user;
+    var displayName = (u && u.name) || state.manager || "Guest";
+    var roleText = (typeof isManager === "function" && isManager()) ? "Manager" : "Member";
+
+    var greetNameEl = document.getElementById("homeWelcomeName");
+    if (greetNameEl) greetNameEl.textContent = displayName;
+
+    var dateEl = document.getElementById("hbHeaderDate");
+    if (dateEl) dateEl.textContent = formatHeaderDate();
+
+    var topNameEl = document.getElementById("hbTopUserName");
+    var topRoleEl = document.getElementById("hbTopUserRole");
+    var topAvatarEl = document.getElementById("hbTopAvatar");
+    var ddCodeEl = document.getElementById("hbDropdownMessCode");
+    if (topNameEl) topNameEl.textContent = displayName;
+    if (topRoleEl) topRoleEl.textContent = roleText;
+    if (topAvatarEl) {
+        topAvatarEl.innerHTML = (u && u.photo)
+            ? '<img src="' + u.photo + '" alt="' + escapeHtml(displayName) + '">'
+            : escapeHtml(initials(displayName));
+    }
+    if (ddCodeEl) {
+        ddCodeEl.textContent = state.messCode || localStorage.getItem("messCode") || "-";
+    }
+
+    var noticeBadge = document.getElementById("hbNoticeBadge");
+    if (noticeBadge) {
+        var nCount = Array.isArray(state.notices) ? state.notices.length : 0;
+        noticeBadge.textContent = String(nCount);
+        noticeBadge.classList.toggle("is-zero", nCount === 0);
+    }
+
+    // Core Metrics
+    var members = Array.isArray(state.members) ? state.members : [];
+    var dayKey = todayKey();
+    var todayData = (state.meals && state.meals[dayKey]) ? state.meals[dayKey] : {};
+
+    var eatingMembers = 0;
+    members.forEach(function (name) {
+        var m = todayData[name] || {};
+        if ((Number(m.breakfast) || 0) > 0 || (Number(m.meal1) || 0) > 0 || (Number(m.meal2) || 0) > 0) {
+            eatingMembers += 1;
+        }
+    });
+    var notEatingMembers = Math.max(0, members.length - eatingMembers);
+    var mealPct = members.length > 0 ? Math.round((eatingMembers / members.length) * 100) : 0;
+
+    var entries = Array.isArray(state.entries) ? state.entries : [];
+    var incomeEntries = entries.filter(function (e) { return e.type === "income"; });
+    var expenseEntries = entries.filter(function (e) { return e.type === "expense"; });
+    var totalDeposits = incomeEntries.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
+    var totalExpenses = expenseEntries.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
+    var netBalance = totalDeposits - totalExpenses;
+    var mealRate = typeof computeMealRate === "function" ? computeMealRate() : 0;
+
+    // Row 1 KPIs
+    var elTotMem = document.getElementById("dashTotalMembers");
+    var elActMem = document.getElementById("dashActiveMembers");
+    var elTodayMeals = document.getElementById("dashTodayMeals");
+    var elTodayPct = document.getElementById("dashTodayMealsPct");
+    var elProgBar = document.getElementById("dashMealsProgressBar");
+    var elTotDep = document.getElementById("dashTotalDeposits");
+    var elDepCnt = document.getElementById("dashDepositCount");
+    var elTotExp = document.getElementById("dashTotalExpenses");
+    var elExpCnt = document.getElementById("dashExpenseCount");
+
+    if (elTotMem) elTotMem.textContent = String(members.length);
+    if (elActMem) elActMem.textContent = String(eatingMembers);
+    if (elTodayMeals) elTodayMeals.textContent = eatingMembers + " / " + members.length;
+    if (elTodayPct) elTodayPct.textContent = mealPct + "% Taking Meal";
+    if (elProgBar) elProgBar.style.width = mealPct + "%";
+    if (elTotDep) elTotDep.textContent = formatBDT(totalDeposits);
+    if (elDepCnt) elDepCnt.textContent = incomeEntries.length + " entries";
+    if (elTotExp) elTotExp.textContent = formatBDT(totalExpenses);
+    if (elExpCnt) elExpCnt.textContent = expenseEntries.length + " entries";
+
+    // Row 2 Left: Cooking Status Timeline
+    var cookDateEl = document.getElementById("dashCookingDateShort");
+    if (cookDateEl) cookDateEl.textContent = formatShortDate();
+
+    var statusMeta = {
+        done: { label: "সম্পন্ন", cls: "hb-st-done", toggleCls: "is-done", icon: "✓" },
+        cooking: { label: "রান্না হচ্ছে", cls: "hb-st-cooking", toggleCls: "is-cooking", icon: "" },
+        planned: { label: "পরিকল্পিত", cls: "hb-st-planned", toggleCls: "", icon: "" }
+    };
+
+    var breakfastItems = Array.isArray(state.menu.breakfast) && state.menu.breakfast.length
+        ? state.menu.breakfast
+        : ["রুটি", "ডিম ভাজি", "ডাল"];
+    var lunchItems = Array.isArray(state.menu.meal1) && state.menu.meal1.length
+        ? state.menu.meal1
+        : ["মেনু সেট করা হয়নি"];
+    var dinnerItems = Array.isArray(state.menu.meal2) && state.menu.meal2.length
+        ? state.menu.meal2
+        : ["মেনু সেট করা হয়নি"];
+
+    var sunIconGreen = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    var sunIconAmber = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    var moonIconPurple = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"/></svg>';
+
+    var timelineRows = [
+        { key: "breakfast", title: "Breakfast", time: "7:00 AM - 9:00 AM", circleCls: "hb-mc-breakfast", emoji: sunIconGreen, menu: breakfastItems.join(", ") },
+        { key: "lunch", title: "Lunch", time: "1:00 PM - 2:30 PM", circleCls: "hb-mc-lunch", emoji: sunIconAmber, menu: lunchItems.join(", ") },
+        { key: "dinner", title: "Dinner", time: "8:30 PM - 10:00 PM", circleCls: "hb-mc-dinner", emoji: moonIconPurple, menu: dinnerItems.join(", ") }
+    ];
+
+    var timelineEl = document.getElementById("dashCookingTimeline");
+    if (timelineEl) {
+        timelineEl.innerHTML = timelineRows.map(function (row) {
+            var stKey = state.cookingStatus[row.key] || "planned";
+            var st = statusMeta[stKey] || statusMeta.planned;
+            return '<div class="hb-meal-row">' +
+                '<div class="hb-meal-circle ' + row.circleCls + '">' + row.emoji + '</div>' +
+                '<div>' +
+                    '<div class="hb-meal-name">' + row.title + '</div>' +
+                    '<div class="hb-meal-time">' + row.time + '</div>' +
+                '</div>' +
+                '<span class="hb-status-pill ' + st.cls + '">' + st.label + '</span>' +
+                '<div class="hb-meal-menu-text">' + escapeHtml(row.menu) + '</div>' +
+                '<button type="button" class="hb-status-toggle ' + st.toggleCls + '" title="স্ট্যাটাস পরিবর্তন করুন" onclick="cycleCookingStatus(\'' + row.key + '\')">' + st.icon + '</button>' +
+            '</div>';
+        }).join("");
+    }
+
+    var elEatYes = document.getElementById("dashEatingCount");
+    var elEatNo = document.getElementById("dashNotEatingCount");
+    if (elEatYes) elEatYes.textContent = eatingMembers + " জন";
+    if (elEatNo) elEatNo.textContent = notEatingMembers + " জন";
+
+    // Row 2 Right: Bazaar List (top 6)
+    renderBazaarItemsInto(document.getElementById("dashBazaarList"), 6);
+
+    // Row 3 Left: Members Today Table (top 6)
+    var tableBody = document.getElementById("dashMembersTableBody");
+    if (tableBody) {
+        var displayMembers = members.slice(0, 6);
+        if (!displayMembers.length) {
+            tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--hb-muted);padding:18px">কোনো সদস্য যোগ করা হয়নি</td></tr>';
+        } else {
+            tableBody.innerHTML = displayMembers.map(function (name) {
+                var m = todayData[name] || { breakfast: 0, meal1: 0, meal2: 0, guest: 0 };
+                var bOn = (Number(m.breakfast) || 0) > 0;
+                var lOn = (Number(m.meal1) || 0) > 0;
+                var dOn = (Number(m.meal2) || 0) > 0;
+                var count = (bOn ? 1 : 0) + (lOn ? 1 : 0) + (dOn ? 1 : 0);
+
+                var mMeals = typeof totalMealsForMember === "function" ? totalMealsForMember(name) : 0;
+                var mDeposit = incomeEntries
+                    .filter(function (e) { return e.member === name; })
+                    .reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
+                var mBal = mDeposit - (mMeals * mealRate);
+                var balCls = mBal > 0 ? "hb-bal-pos" : (mBal < 0 ? "hb-bal-neg" : "hb-bal-zero");
+                var avatarContent = (u && u.name === name && u.photo)
+                    ? '<img src="' + u.photo + '" alt="' + escapeHtml(name) + '">'
+                    : escapeHtml(initials(name));
+
+                return '<tr>' +
+                    '<td><div class="hb-member-cell"><div class="hb-mini-avatar">' + avatarContent + '</div><span>' + escapeHtml(name) + '</span></div></td>' +
+                    '<td><button type="button" class="hb-onoff-btn ' + (bOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="toggleDashMemberMeal(\'' + escapeJs(name) + '\',\'breakfast\')">' + (bOn ? "ON" : "OFF") + '</button></td>' +
+                    '<td><button type="button" class="hb-onoff-btn ' + (lOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="toggleDashMemberMeal(\'' + escapeJs(name) + '\',\'meal1\')">' + (lOn ? "ON" : "OFF") + '</button></td>' +
+                    '<td><button type="button" class="hb-onoff-btn ' + (dOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="toggleDashMemberMeal(\'' + escapeJs(name) + '\',\'meal2\')">' + (dOn ? "ON" : "OFF") + '</button></td>' +
+                    '<td><strong>' + count + ' / 3</strong></td>' +
+                    '<td class="' + balCls + '">' + formatBDT(Math.abs(mBal)) + '</td>' +
+                '</tr>';
+            }).join("");
+        }
+    }
+
+    // Row 4: Monthly Summary Bottom Cards
+    var elMDep = document.getElementById("dashMonthDeposits");
+    var elMExp = document.getElementById("dashMonthExpenses");
+    var elMBal = document.getElementById("dashMonthBalance");
+    var elMRate = document.getElementById("dashMealRate");
+
+    if (elMDep) elMDep.textContent = formatBDT(totalDeposits);
+    if (elMExp) elMExp.textContent = formatBDT(totalExpenses);
+    if (elMBal) elMBal.textContent = formatBDT(netBalance);
+    if (elMRate) elMRate.textContent = formatBDT(mealRate);
+
+    // Sync Dark Mode toggle icon & label in dropdown
+    var isDark = document.body.classList.contains("dark");
+    var themeIcon = document.getElementById("sidebarThemeIcon");
+    var themeLabel = document.getElementById("sidebarThemeLabel");
+    if (themeIcon) themeIcon.textContent = isDark ? "☀️" : "🌙";
+    if (themeLabel) themeLabel.textContent = isDark ? "Light Mode" : "Dark Mode";
+}
+
+function renderMembersDirectoryPage() {
+    ensureMembersPageState();
+
+    var codeEl = document.getElementById("membersPageCode");
+    var mgrEl = document.getElementById("membersPageManager");
+    var phoneEl = document.getElementById("membersPageManagerPhone");
+    var dutyEl = document.getElementById("membersPageBazaarDuty");
+    if (codeEl) codeEl.textContent = state.messCode || localStorage.getItem("messCode") || "-";
+    if (mgrEl) mgrEl.textContent = state.manager || "Not set";
+    var mPhone = state.managerPhone || (state.user && state.manager === state.user.name ? state.user.phone : "");
+    if (phoneEl) {
+        phoneEl.textContent = mPhone || "Not set";
+        if (mPhone) phoneEl.href = "tel:" + mPhone;
+        else phoneEl.removeAttribute("href");
+    }
+    if (dutyEl) dutyEl.textContent = state.bazaarDuty || "সেট করা হয়নি";
+
+    var members = Array.isArray(state.members) ? state.members : [];
+    var dayKey = todayKey();
+    var todayData = (state.meals && state.meals[dayKey]) ? state.meals[dayKey] : {};
+    var entries = Array.isArray(state.entries) ? state.entries : [];
+    var rate = typeof computeMealRate === "function" ? computeMealRate() : 0;
+
+    // Build enriched member records
+    var records = members.map(function (name, idx) {
+        var meta = (state.memberMeta && state.memberMeta[name]) || {};
+        var status = meta.status === "inactive" ? "inactive" : "active";
+        var room = meta.room || String(201 + idx);
+        var joinDate = meta.joinDate || "";
+        var phone = state.manager === name
+            ? (state.managerPhone || (state.user && state.user.name === name ? state.user.phone : ""))
+            : ((state.memberPhones && state.memberPhones[name]) || (state.user && state.user.name === name ? state.user.phone : ""));
+
+        var tm = todayData[name] || { breakfast: 0, meal1: 0, meal2: 0, guest: 0 };
+        var bOn = (Number(tm.breakfast) || 0) > 0;
+        var lOn = (Number(tm.meal1) || 0) > 0;
+        var dOn = (Number(tm.meal2) || 0) > 0;
+        var todayCount = (bOn ? 1 : 0) + (lOn ? 1 : 0) + (dOn ? 1 : 0);
+        var takingMeal = todayCount > 0;
+
+        var totMeals = typeof totalMealsForMember === "function" ? totalMealsForMember(name) : 0;
+        var deposit = entries
+            .filter(function (e) { return e.type === "income" && e.member === name; })
+            .reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
+        var expense = totMeals * rate;
+        var balance = deposit - expense; // negative means due/owing
+        var dueAmount = balance < 0 ? Math.abs(balance) : 0;
+
+        return {
+            name: name,
+            phone: phone || "-",
+            room: room,
+            joinDate: joinDate,
+            status: status,
+            bOn: bOn,
+            lOn: lOn,
+            dOn: dOn,
+            todayCount: todayCount,
+            takingMeal: takingMeal,
+            totMeals: totMeals,
+            deposit: deposit,
+            expense: expense,
+            balance: balance,
+            dueAmount: dueAmount
+        };
+    });
+
+    // KPIs
+    var totalCount = records.length;
+    var activeCount = records.filter(function (r) { return r.status === "active"; }).length;
+    var inactiveCount = totalCount - activeCount;
+    var takingCount = records.filter(function (r) { return r.takingMeal; }).length;
+    var notTakingCount = totalCount - takingCount;
+    var dueMembers = records.filter(function (r) { return r.dueAmount > 0; });
+    var totalDue = dueMembers.reduce(function (s, r) { return s + r.dueAmount; }, 0);
+
+    var setTxt = function (id, val) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+    };
+    setTxt("hmKpiTotal", totalCount);
+    setTxt("hmKpiActiveInline", activeCount);
+    setTxt("hmKpiInactiveInline", inactiveCount);
+    setTxt("hmKpiActive", activeCount);
+    setTxt("hmKpiTaking", takingCount);
+    setTxt("hmKpiInactive", inactiveCount);
+    setTxt("hmKpiNotTaking", notTakingCount);
+    setTxt("hmKpiTotalDue", formatBDT(totalDue));
+    setTxt("hmKpiDueCount", dueMembers.length);
+
+    // Filter
+    var filtered = records.filter(function (r) {
+        if (hmState.tab === "taking" && !r.takingMeal) return false;
+        if (hmState.tab === "not_taking" && r.takingMeal) return false;
+        if (hmState.tab === "inactive" && r.status !== "inactive") return false;
+        if (hmState.dueOnly && r.dueAmount <= 0) return false;
+        if (hmState.search) {
+            var q = hmState.search.toLowerCase();
+            var match = r.name.toLowerCase().indexOf(q) !== -1 ||
+                r.phone.toLowerCase().indexOf(q) !== -1 ||
+                r.room.toLowerCase().indexOf(q) !== -1;
+            if (!match) return false;
+        }
+        return true;
+    });
+
+    // Sort
+    if (hmState.sort === "name_asc") {
+        filtered.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    } else if (hmState.sort === "balance_desc") {
+        filtered.sort(function (a, b) { return b.dueAmount - a.dueAmount; });
+    } else if (hmState.sort === "meals_desc") {
+        filtered.sort(function (a, b) { return b.totMeals - a.totMeals; });
+    }
+
+    // Pagination
+    var totalFiltered = filtered.length;
+    var totalPages = Math.max(1, Math.ceil(totalFiltered / hmState.pageSize));
+    if (hmState.page > totalPages) hmState.page = totalPages;
+    if (hmState.page < 1) hmState.page = 1;
+    var startIdx = (hmState.page - 1) * hmState.pageSize;
+    var pageItems = filtered.slice(startIdx, startIdx + hmState.pageSize);
+
+    // Ensure selected member is valid
+    if (!hmState.selectedMember || !records.some(function (r) { return r.name === hmState.selectedMember; })) {
+        hmState.selectedMember = pageItems.length ? pageItems[0].name : (records.length ? records[0].name : null);
+    }
+
+    // Render table body
+    var body = document.getElementById("membersPageTableBody");
+    if (body) {
+        if (!pageItems.length) {
+            body.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:28px;color:var(--hb-muted)">No matching members found.</td></tr>';
+        } else {
+            body.innerHTML = pageItems.map(function (r, i) {
+                var selected = hmState.selectedMember === r.name;
+                var balText = r.dueAmount > 0 ? formatBDT(r.dueAmount) : formatBDT(0);
+                var balCls = r.dueAmount > 0 ? "hb-bal-neg" : "hb-bal-zero";
+                var joinLabel = formatJoinDateDisplay(r.joinDate);
+                var avatarHtml = (state.user && state.user.name === r.name && state.user.photo)
+                    ? '<img src="' + state.user.photo + '" alt="' + escapeHtml(r.name) + '">'
+                    : escapeHtml(initials(r.name));
+
+                return '<tr class="' + (selected ? "is-selected" : "") + '" onclick="selectMemberRow(\'' + escapeJs(r.name) + '\')">' +
+                    '<td class="hm-td-num">' + (startIdx + i + 1) + '</td>' +
+                    '<td><div class="hm-member-cell"><div class="hm-avatar-sm">' + avatarHtml + '</div><span>' + escapeHtml(r.name) + '</span></div></td>' +
+                    '<td>' + escapeHtml(r.phone) + '</td>' +
+                    '<td class="hm-td-center">' + escapeHtml(r.room) + '</td>' +
+                    '<td class="hm-td-center"><button type="button" class="hb-onoff-btn ' + (r.bOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="event.stopPropagation(); toggleDashMemberMeal(\'' + escapeJs(r.name) + '\',\'breakfast\')">' + (r.bOn ? "ON" : "OFF") + '</button></td>' +
+                    '<td class="hm-td-center"><button type="button" class="hb-onoff-btn ' + (r.lOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="event.stopPropagation(); toggleDashMemberMeal(\'' + escapeJs(r.name) + '\',\'meal1\')">' + (r.lOn ? "ON" : "OFF") + '</button></td>' +
+                    '<td class="hm-td-center"><button type="button" class="hb-onoff-btn ' + (r.dOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="event.stopPropagation(); toggleDashMemberMeal(\'' + escapeJs(r.name) + '\',\'meal2\')">' + (r.dOn ? "ON" : "OFF") + '</button></td>' +
+                    '<td>' + escapeHtml(joinLabel) + '</td>' +
+                    '<td class="hm-td-right ' + balCls + '">' + balText + '</td>' +
+                    '<td class="hm-td-center"><button type="button" class="hm-action-btn" title="Member actions" onclick="event.stopPropagation(); selectMemberRow(\'' + escapeJs(r.name) + '\', true)">⋮</button></td>' +
+                '</tr>';
+            }).join("");
+        }
+    }
+
+    // Pagination footer
+    var pageInfoEl = document.getElementById("hmPageInfo");
+    if (pageInfoEl) {
+        var from = totalFiltered ? (startIdx + 1) : 0;
+        var to = Math.min(totalFiltered, startIdx + hmState.pageSize);
+        pageInfoEl.textContent = "Showing " + from + " to " + to + " of " + totalFiltered + " members";
+    }
+    var pageCtrlEl = document.getElementById("hmPageControls");
+    if (pageCtrlEl) {
+        var btns = '';
+        btns += '<button type="button" class="hm-pg-btn" ' + (hmState.page <= 1 ? "disabled" : "") + ' onclick="gotoMembersPage(' + (hmState.page - 1) + ')">‹</button>';
+        for (var p = 1; p <= totalPages; p++) {
+            btns += '<button type="button" class="hm-pg-btn ' + (p === hmState.page ? "active" : "") + '" onclick="gotoMembersPage(' + p + ')">' + p + '</button>';
+        }
+        btns += '<button type="button" class="hm-pg-btn" ' + (hmState.page >= totalPages ? "disabled" : "") + ' onclick="gotoMembersPage(' + (hmState.page + 1) + ')">›</button>';
+        pageCtrlEl.innerHTML = btns;
+    }
+
+    // Right Member Details Panel
+    renderMemberDetailsCard(records.find(function (r) { return r.name === hmState.selectedMember; }));
+}
+
+var hmState = {
+    tab: "all",
+    search: "",
+    sort: "default",
+    dueOnly: false,
+    page: 1,
+    pageSize: 10,
+    selectedMember: null,
+    detailsOpen: true
+};
+
+function ensureMembersPageState() {
+    if (!state.memberMeta || typeof state.memberMeta !== "object") {
+        state.memberMeta = {};
+    }
+    if (!state.memberPhones || typeof state.memberPhones !== "object") {
+        state.memberPhones = {};
+    }
+}
+
+function formatJoinDateDisplay(iso) {
+    if (!iso) return "—";
+    try {
+        var d = new Date(iso + (iso.length === 10 ? "T00:00:00" : ""));
+        if (isNaN(d.getTime())) return iso;
+        return d.getDate() + " " + d.toLocaleString("en-US", { month: "short" }) + " " + d.getFullYear();
+    } catch (e) {
+        return iso;
+    }
+}
+
+function renderMemberDetailsCard(rec) {
+    var grid = document.getElementById("hmContentGrid");
+    var body = document.getElementById("hmDetailsBody");
+    if (grid) {
+        grid.classList.toggle("details-closed", !hmState.detailsOpen);
+    }
+    if (!body) return;
+    if (!rec) {
+        body.innerHTML = '<div class="hm-details-empty">Select a member from the table to view details.</div>';
+        return;
+    }
+
+    var avatarHtml = (state.user && state.user.name === rec.name && state.user.photo)
+        ? '<img src="' + state.user.photo + '" alt="' + escapeHtml(rec.name) + '">'
+        : escapeHtml(initials(rec.name));
+    var isActive = rec.status === "active";
+    var balBoxCls = rec.dueAmount > 0 ? "is-due" : "is-ok";
+    var balDisplay = rec.dueAmount > 0 ? formatBDT(rec.dueAmount) : formatBDT(Math.abs(rec.balance));
+    var balLabel = rec.dueAmount > 0 ? "Balance" : (rec.balance > 0 ? "Advance" : "Balance");
+
+    body.innerHTML =
+        '<div class="hm-details-profile">' +
+            '<div class="hm-avatar-lg">' + avatarHtml + '</div>' +
+            '<div class="hm-details-name">' + escapeHtml(rec.name) + '</div>' +
+            '<div class="hm-details-phone">' + escapeHtml(rec.phone) + '</div>' +
+            '<span class="hm-status-badge ' + (isActive ? "hm-status-active" : "hm-status-inactive") + '">' + (isActive ? "Active Member" : "Inactive Member") + '</span>' +
+        '</div>' +
+        '<div class="hm-details-list">' +
+            '<div class="hm-detail-row"><span class="hm-detail-label">🏠 Room No</span><span class="hm-detail-val">' + escapeHtml(rec.room) + '</span></div>' +
+            '<div class="hm-detail-row"><span class="hm-detail-label">📅 Join Date</span><span class="hm-detail-val">' + escapeHtml(formatJoinDateDisplay(rec.joinDate)) + '</span></div>' +
+            '<div class="hm-detail-row"><span class="hm-detail-label">🍴 Total Meals</span><span class="hm-detail-val">' + rec.todayCount + ' / 3</span></div>' +
+            '<div class="hm-detail-row"><span class="hm-detail-label">🍽️ Meal Status</span>' +
+                '<div class="hm-mini-pills">' +
+                    '<span class="hm-mp ' + (rec.bOn ? "hm-mp-on" : "hm-mp-off") + '">B: ' + (rec.bOn ? "ON" : "OFF") + '</span>' +
+                    '<span class="hm-mp ' + (rec.lOn ? "hm-mp-on" : "hm-mp-off") + '">L: ' + (rec.lOn ? "ON" : "OFF") + '</span>' +
+                    '<span class="hm-mp ' + (rec.dOn ? "hm-mp-on" : "hm-mp-off") + '">D: ' + (rec.dOn ? "ON" : "OFF") + '</span>' +
+                '</div>' +
+            '</div>' +
+            '<div class="hm-detail-row"><span class="hm-detail-label">💰 Total Deposit</span><span class="hm-detail-val hb-bal-pos">' + formatBDT(rec.deposit) + '</span></div>' +
+            '<div class="hm-detail-row"><span class="hm-detail-label">🧾 Total Expense</span><span class="hm-detail-val hb-bal-neg">' + formatBDT(rec.expense) + '</span></div>' +
+        '</div>' +
+        '<div class="hm-balance-box ' + balBoxCls + '">' +
+            '<span>' + balLabel + '</span>' +
+            '<strong>' + balDisplay + '</strong>' +
+        '</div>' +
+        '<div class="hm-details-actions">' +
+            '<button type="button" class="hm-btn-edit" onclick="openMemberFormModal(\'edit\', \'' + escapeJs(rec.name) + '\')">✎ Edit Member</button>' +
+            '<button type="button" class="hm-btn-delete" onclick="deleteMemberByName(\'' + escapeJs(rec.name) + '\')">🗑 Delete Member</button>' +
+        '</div>';
+}
+
+function selectMemberRow(name, forceOpen) {
+    hmState.selectedMember = name;
+    if (forceOpen !== false) hmState.detailsOpen = true;
+    renderMembersDirectoryPage();
+}
+
+function closeMemberDetailsPanel() {
+    hmState.detailsOpen = false;
+    var grid = document.getElementById("hmContentGrid");
+    if (grid) grid.classList.add("details-closed");
+}
+
+function setMembersTab(tabKey, btn) {
+    hmState.tab = tabKey;
+    hmState.page = 1;
+    document.querySelectorAll(".hm-tab").forEach(function (el) {
+        el.classList.remove("active");
+    });
+    if (btn) btn.classList.add("active");
+    renderMembersDirectoryPage();
+}
+
+function handleMembersSearch(val) {
+    hmState.search = String(val || "").trim();
+    hmState.page = 1;
+    renderMembersDirectoryPage();
+}
+
+function toggleMembersFilterMenu(event) {
+    if (event) event.stopPropagation();
+    var pop = document.getElementById("hmFilterPopover");
+    if (pop) pop.classList.toggle("hidden");
+}
+
+function handleMembersSortChange(val) {
+    hmState.sort = val || "default";
+    hmState.page = 1;
+    renderMembersDirectoryPage();
+}
+
+function handleMembersDueFilter(checked) {
+    hmState.dueOnly = !!checked;
+    hmState.page = 1;
+    renderMembersDirectoryPage();
+}
+
+function resetMembersFilters() {
+    hmState.tab = "all";
+    hmState.search = "";
+    hmState.sort = "default";
+    hmState.dueOnly = false;
+    hmState.page = 1;
+    var sInput = document.getElementById("hmSearchInput");
+    var sSel = document.getElementById("hmSortSelect");
+    var dChk = document.getElementById("hmDueOnlyCheck");
+    if (sInput) sInput.value = "";
+    if (sSel) sSel.value = "default";
+    if (dChk) dChk.checked = false;
+    document.querySelectorAll(".hm-tab").forEach(function (el) {
+        el.classList.toggle("active", el.getAttribute("data-filter") === "all");
+    });
+    var pop = document.getElementById("hmFilterPopover");
+    if (pop) pop.classList.add("hidden");
+    renderMembersDirectoryPage();
+}
+
+function gotoMembersPage(p) {
+    hmState.page = p;
+    renderMembersDirectoryPage();
+}
+
+function handleMembersPageSize(val) {
+    hmState.pageSize = parseInt(val, 10) || 10;
+    hmState.page = 1;
+    renderMembersDirectoryPage();
+}
+
+function openMemberFormModal(mode, memberName) {
+    ensureMembersPageState();
+    var modal = document.getElementById("memberFormModal");
+    if (!modal) return;
+    var titleEl = document.getElementById("mfModalTitle");
+    var origEl = document.getElementById("mfOriginalName");
+    var nameEl = document.getElementById("mfNameInput");
+    var phoneEl = document.getElementById("mfPhoneInput");
+    var roomEl = document.getElementById("mfRoomInput");
+    var joinEl = document.getElementById("mfJoinDateInput");
+    var statusEl = document.getElementById("mfStatusSelect");
+
+    if (mode === "edit" && memberName) {
+        var meta = state.memberMeta[memberName] || {};
+        var phone = state.manager === memberName
+            ? (state.managerPhone || "")
+            : (state.memberPhones[memberName] || "");
+        if (titleEl) titleEl.textContent = "Edit Member";
+        if (origEl) origEl.value = memberName;
+        if (nameEl) nameEl.value = memberName;
+        if (phoneEl) phoneEl.value = phone;
+        if (roomEl) roomEl.value = meta.room || "";
+        if (joinEl) joinEl.value = meta.joinDate || "";
+        if (statusEl) statusEl.value = meta.status === "inactive" ? "inactive" : "active";
+    } else {
+        if (titleEl) titleEl.textContent = "Add Member";
+        if (origEl) origEl.value = "";
+        if (nameEl) nameEl.value = "";
+        if (phoneEl) phoneEl.value = "";
+        if (roomEl) roomEl.value = String(201 + (state.members || []).length);
+        if (joinEl) joinEl.value = new Date().toISOString().slice(0, 10);
+        if (statusEl) statusEl.value = "active";
+    }
+    modal.classList.remove("hidden");
+}
+
+function closeMemberFormModal() {
+    var modal = document.getElementById("memberFormModal");
+    if (modal) modal.classList.add("hidden");
+}
+
+function saveMemberFromModal() {
+    ensureMembersPageState();
+    var origName = String((document.getElementById("mfOriginalName") || {}).value || "").trim();
+    var newName = String((document.getElementById("mfNameInput") || {}).value || "").trim();
+    var phone = String((document.getElementById("mfPhoneInput") || {}).value || "").trim();
+    var room = String((document.getElementById("mfRoomInput") || {}).value || "").trim();
+    var joinDate = String((document.getElementById("mfJoinDateInput") || {}).value || "").trim();
+    var status = String((document.getElementById("mfStatusSelect") || {}).value || "active");
+
+    if (!newName) {
+        alert("Please enter the member's full name.");
+        return;
+    }
+
+    if (!Array.isArray(state.members)) state.members = [];
+
+    if (origName) {
+        // Edit existing
+        if (newName !== origName && state.members.indexOf(newName) !== -1) {
+            alert("A member with this name already exists.");
+            return;
+        }
+        var idx = state.members.indexOf(origName);
+        if (idx !== -1) state.members[idx] = newName;
+
+        if (newName !== origName) {
+            // Migrate phone, meta, meals, entries, manager, user reference
+            delete state.memberPhones[origName];
+            delete state.memberMeta[origName];
+            if (state.manager === origName) state.manager = newName;
+            if (state.user && state.user.name === origName) state.user.name = newName;
+            Object.keys(state.meals || {}).forEach(function (dk) {
+                if (state.meals[dk] && state.meals[dk][origName]) {
+                    state.meals[dk][newName] = state.meals[dk][origName];
+                    delete state.meals[dk][origName];
+                }
+            });
+            (state.entries || []).forEach(function (e) {
+                if (e.member === origName) e.member = newName;
+            });
+        }
+        if (state.manager === newName && phone) state.managerPhone = phone;
+        state.memberPhones[newName] = phone;
+        state.memberMeta[newName] = { room: room, joinDate: joinDate, status: status };
+        hmState.selectedMember = newName;
+        if (typeof log === "function") log("Updated member: " + newName);
+    } else {
+        // Add new
+        if (state.members.indexOf(newName) !== -1) {
+            alert("A member with this name already exists.");
+            return;
+        }
+        state.members.push(newName);
+        if (phone) state.memberPhones[newName] = phone;
+        state.memberMeta[newName] = { room: room, joinDate: joinDate, status: status };
+        hmState.selectedMember = newName;
+        hmState.detailsOpen = true;
+        if (typeof log === "function") log("Added member: " + newName);
+    }
+
+    save();
+    closeMemberFormModal();
+    renderAll();
+}
+
+function deleteMemberByName(name) {
+    if (!name) return;
+    if (!confirm("Are you sure you want to delete member '" + name + "'?")) return;
+    state.members = (state.members || []).filter(function (m) { return m !== name; });
+    if (state.memberPhones) delete state.memberPhones[name];
+    if (state.memberMeta) delete state.memberMeta[name];
+    if (hmState.selectedMember === name) hmState.selectedMember = null;
+    if (typeof log === "function") log("Deleted member: " + name);
+    save();
+    renderAll();
+}
+
+document.addEventListener("click", function (event) {
+    if (!event.target.closest(".hm-filter-wrap")) {
+        var pop = document.getElementById("hmFilterPopover");
+        if (pop) pop.classList.add("hidden");
+    }
+});
+
+// Keep body.hm-members-active in sync with active page so header matches Members mockup
+var _originalTabV8 = typeof tab === "function" ? tab : null;
+if (_originalTabV8) {
+    tab = function (id, btn) {
+        var res = _originalTabV8.apply(this, arguments);
+        document.body.classList.toggle("hm-members-active", id === "membersPage");
+        return res;
+    };
+}
+
+function renderBazaarPage() {
+    var dutyEl = document.getElementById("bazaarPageDutyName");
+    if (dutyEl) dutyEl.textContent = state.bazaarDuty || "সেট করা হয়নি";
+    renderBazaarItemsInto(document.getElementById("bazaarPageList"), 0);
+}
+
+// Wrap renderAll so every state change updates the new v8 dashboard, members & bazaar views
+var _originalRenderAll = typeof renderAll === "function" ? renderAll : null;
+if (_originalRenderAll) {
+    renderAll = function () {
+        var result = _originalRenderAll.apply(this, arguments);
+        try {
+            renderDashboard();
+            renderMembersDirectoryPage();
+            renderBazaarPage();
+        } catch (err) {
+            console.error("Dashboard render error:", err);
+        }
+        return result;
+    };
+}
+
+// Initial render on DOM ready if app already visible
+document.addEventListener("DOMContentLoaded", function () {
+    var bInput = document.getElementById("dashBazaarNameInput");
+    if (bInput) {
+        bInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") addBazaarItemFromDash();
+        });
+    }
+    var bpInput = document.getElementById("bazaarPageNameInput");
+    if (bpInput) {
+        bpInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") addBazaarItemFromPage();
+        });
+    }
+    if (typeof renderDashboard === "function") {
+        try { renderDashboard(); } catch (e) {}
+    }
+});
