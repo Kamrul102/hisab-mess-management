@@ -5374,6 +5374,382 @@ body.dark .manager-menu-options .menu-option {
     color: #fff !important;
 }
 
+/* =========================================================
+   SINGLE-PART UNIFIED SIDEBAR (No Mini/Profile Split)
+   ========================================================= */
+:root {
+    --sidebar-width-single: 260px;
+    --sidebar-width-nav: 260px !important;
+    --sidebar-width-profile: 260px !important;
+    --sidebar-current-width: 260px;
+}
+
+.app-sidebar,
+.app-sidebar.collapsed,
+.app-sidebar.profile-open,
+.app-sidebar:not(.collapsed) {
+    width: var(--sidebar-width-single) !important;
+    flex: 0 0 var(--sidebar-width-single) !important;
+    min-height: calc(100vh - 40px) !important;
+    max-height: calc(100vh - 40px) !important;
+    height: calc(100vh - 40px) !important;
+    padding: 20px 14px 16px !important;
+    border-radius: 22px !important;
+    position: sticky !important;
+    top: 20px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .25) transparent;
+    cursor: default !important;
+    transition: none !important;
+}
+
+.app-sidebar::before,
+.app-sidebar:not(.collapsed)::before {
+    display: none !important;
+}
+
+.app-sidebar .sidebar-profile,
+.app-sidebar.collapsed .sidebar-profile,
+.app-sidebar:not(.collapsed) .sidebar-profile {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    padding: 0 0 14px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .15) !important;
+    background: transparent !important;
+    cursor: default !important;
+}
+
+.app-sidebar .sidebar-avatar-wrap,
+.app-sidebar.collapsed .sidebar-avatar-wrap,
+.app-sidebar:not(.collapsed) .sidebar-avatar-wrap {
+    position: relative !important;
+}
+
+.app-sidebar .profile,
+.app-sidebar.collapsed .profile,
+.app-sidebar:not(.collapsed) .profile {
+    display: flex !important;
+    justify-content: center !important;
+    margin: 0 !important;
+}
+
+.app-sidebar .avatar,
+.app-sidebar.collapsed .avatar,
+.app-sidebar.collapsed #sidebarAvatar,
+.app-sidebar:not(.collapsed) .avatar,
+.app-sidebar:not(.collapsed) #sidebarAvatar {
+    width: 76px !important;
+    height: 76px !important;
+    min-width: 76px !important;
+    min-height: 76px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: #2D8068 !important;
+    color: #fff !important;
+    border: 3px solid rgba(255, 255, 255, .82) !important;
+    font-size: 26px !important;
+    font-weight: 700 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+}
+
+.app-sidebar .avatar::before,
+.app-sidebar:not(.collapsed) .avatar::before {
+    display: none !important;
+}
+
+.app-sidebar .avatar img,
+.app-sidebar.collapsed .avatar img,
+.app-sidebar:not(.collapsed) .avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 50% !important;
+}
+
+.app-sidebar .sidebar-avatar-edit,
+.app-sidebar.collapsed .sidebar-avatar-edit,
+.app-sidebar:not(.collapsed) .sidebar-avatar-edit {
+    position: absolute !important;
+    right: -2px !important;
+    bottom: -2px !important;
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 50% !important;
+    border: 2px solid #176B55 !important;
+    background: #ffbe55 !important;
+    color: #3a2400 !important;
+    font-size: 12px !important;
+    display: grid !important;
+    place-items: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25) !important;
+    z-index: 5 !important;
+}
+
+.app-sidebar .profile-name,
+.app-sidebar.collapsed .profile-name,
+.app-sidebar.collapsed #sidebarUserName,
+.app-sidebar:not(.collapsed) .profile-name,
+.app-sidebar:not(.collapsed) #sidebarUserName {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 10px !important;
+    text-align: center !important;
+    color: #fff !important;
+    font-family: 'Poppins', sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    letter-spacing: .2px !important;
+    text-transform: none !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.app-sidebar .sidebar-profile-sub,
+.app-sidebar.collapsed .sidebar-profile-sub,
+.app-sidebar:not(.collapsed) .sidebar-profile-sub {
+    display: block !important;
+    margin-top: 2px !important;
+    font-size: 11px !important;
+    color: rgba(255, 255, 255, .72) !important;
+    letter-spacing: .3px !important;
+}
+
+.app-sidebar .sidebar-quick-fields,
+.app-sidebar.collapsed .sidebar-quick-fields,
+.app-sidebar:not(.collapsed) .sidebar-quick-fields {
+    width: 100% !important;
+    margin-top: 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+}
+
+.app-sidebar .sidebar-pill,
+.app-sidebar.collapsed .sidebar-pill,
+.app-sidebar:not(.collapsed) .sidebar-pill {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 6px 10px !important;
+    background: rgba(255, 255, 255, .1) !important;
+    border: 1px solid rgba(255, 255, 255, .12) !important;
+    border-radius: 10px !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.app-sidebar .sidebar-pill-icon,
+.app-sidebar.collapsed .sidebar-pill-icon,
+.app-sidebar:not(.collapsed) .sidebar-pill-icon {
+    width: 24px !important;
+    height: 24px !important;
+    flex: 0 0 24px !important;
+    border-radius: 50% !important;
+    display: grid !important;
+    place-items: center !important;
+    background: rgba(255, 255, 255, .18) !important;
+    color: #fff !important;
+    font-size: 12px !important;
+}
+
+.app-sidebar .sidebar-pill-text,
+.app-sidebar.collapsed .sidebar-pill-text,
+.app-sidebar:not(.collapsed) .sidebar-pill-text {
+    min-width: 0 !important;
+    color: #F7FBF8 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* Single unified nav list — always show every item */
+.app-sidebar .sidebar-nav,
+.app-sidebar.collapsed .sidebar-nav,
+.app-sidebar:not(.collapsed) .sidebar-nav {
+    width: 100% !important;
+    margin: 12px 0 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    flex: 1 1 auto !important;
+}
+
+.app-sidebar .sidebar-nav li,
+.app-sidebar.collapsed .sidebar-nav li,
+.app-sidebar:not(.collapsed) .sidebar-nav li,
+.app-sidebar.collapsed .sidebar-nav .nav-history,
+.app-sidebar.collapsed .sidebar-nav .nav-settings,
+.app-sidebar.collapsed .sidebar-nav .nav-download,
+.app-sidebar.collapsed .sidebar-nav .nav-theme {
+    width: 100% !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.app-sidebar .sidebar-nav li button,
+.app-sidebar.collapsed .sidebar-nav li button,
+.app-sidebar:not(.collapsed) .sidebar-nav li button {
+    width: 100% !important;
+    min-height: 40px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 8px 10px !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: rgba(255, 255, 255, .92) !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    box-shadow: none !important;
+    transform: none !important;
+    cursor: pointer !important;
+}
+
+.app-sidebar .sidebar-nav li button:hover,
+.app-sidebar.collapsed .sidebar-nav li button:hover,
+.app-sidebar:not(.collapsed) .sidebar-nav li button:hover {
+    background: rgba(255, 255, 255, .1) !important;
+    color: #fff !important;
+    transform: none !important;
+}
+
+.app-sidebar .sidebar-nav li.active button,
+.app-sidebar.collapsed .sidebar-nav li.active button,
+.app-sidebar:not(.collapsed) .sidebar-nav li.active button {
+    background: #2D8068 !important;
+    color: #fff !important;
+    box-shadow: inset 3px 0 #B7E4C7 !important;
+    font-weight: 700 !important;
+}
+
+.app-sidebar .sidebar-nav-icon,
+.app-sidebar.collapsed .sidebar-nav-icon,
+.app-sidebar:not(.collapsed) .sidebar-nav-icon {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    flex: 0 0 28px !important;
+    border-radius: 8px !important;
+    background: rgba(255, 255, 255, .12) !important;
+    color: #fff !important;
+    display: grid !important;
+    place-items: center !important;
+    font-size: 14px !important;
+}
+
+.app-sidebar .sidebar-nav-label,
+.app-sidebar.collapsed .sidebar-nav-label,
+.app-sidebar:not(.collapsed) .sidebar-nav-label {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 1 1 auto !important;
+    font-size: 13.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.app-sidebar .sidebar-nav .divider,
+.app-sidebar.collapsed .sidebar-nav .divider,
+.app-sidebar:not(.collapsed) .sidebar-nav .divider {
+    display: block !important;
+    width: 100% !important;
+    height: 1px !important;
+    border: 0 !important;
+    margin: 8px 0 !important;
+    background: rgba(255, 255, 255, .18) !important;
+}
+
+/* Single Log Out button pinned at the bottom */
+.app-sidebar .sidebar-logout-btn,
+.app-sidebar.collapsed .sidebar-logout-btn,
+.app-sidebar:not(.collapsed) .sidebar-logout-btn,
+.app-sidebar:not(.collapsed) > .sidebar-logout-btn {
+    width: 100% !important;
+    min-height: 42px !important;
+    flex: 0 0 auto !important;
+    margin-top: 12px !important;
+    padding: 9px 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, .1) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    color: #fff !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+}
+
+.app-sidebar .sidebar-logout-btn:hover,
+.app-sidebar.collapsed .sidebar-logout-btn:hover,
+.app-sidebar:not(.collapsed) .sidebar-logout-btn:hover {
+    background: rgba(239, 68, 68, .28) !important;
+    border-color: rgba(255, 255, 255, .25) !important;
+    color: #fff !important;
+}
+
+.app-sidebar .sidebar-logout-icon,
+.app-sidebar.collapsed .sidebar-logout-icon {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+    background: rgba(255, 255, 255, .12) !important;
+    display: grid !important;
+    place-items: center !important;
+    font-size: 14px !important;
+}
+
+.app-sidebar .sidebar-logout-label,
+.app-sidebar.collapsed .sidebar-logout-label {
+    display: inline-block !important;
+}
+
+/* Remove old dual-mode expanded actions block if ever present */
+.sidebar-expanded-actions,
+.app-sidebar:not(.collapsed) .sidebar-expanded-actions {
+    display: none !important;
+}
+
+@media (max-width: 900px) and (min-width: 769px) {
+    .app-sidebar,
+    .app-sidebar.collapsed,
+    .app-sidebar:not(.collapsed) {
+        width: 230px !important;
+        flex: 0 0 230px !important;
+    }
+}
+
 
 /* =========================================================
    FEATURE 1: QUICK ACTIONS
@@ -5909,6 +6285,7 @@ body.dark .my-balance-card { background: linear-gradient(135deg, #2e1065, #1e1b4
         width: min(300px, 84vw) !important;
         flex-basis: auto !important;
         min-height: auto !important;
+        height: calc(100vh - 20px) !important;
         max-height: calc(100vh - 20px) !important;
         overflow-y: auto !important;
         z-index: 10002 !important;

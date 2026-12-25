@@ -1851,20 +1851,6 @@ function openApp() {
     renderAll();
 }
 
-document.addEventListener("click", function (event) {
-    const sidebar = document.getElementById("appSidebar");
-
-    if (!sidebar || !sidebar.contains(event.target)) {
-        return;
-    }
-
-    if (event.target.closest("button") || event.target.closest("input") || event.target.closest("select") || event.target.closest("label")) {
-        return;
-    }
-
-    toggleSidebar();
-});
-
 window.addEventListener("resize", updateSidebarCurrentWidth);
 
 function logout() {
@@ -3822,24 +3808,14 @@ function renderAll() {
 ========================================================= */
 
 /* =========================================================
-   APP SIDEBAR (Nav view <-> Profile view)
+   APP SIDEBAR (Single Unified Sidebar)
 ========================================================= */
 
 function openSidebarProfile() {
-    const sidebar = document.getElementById("appSidebar");
-
-    if (!sidebar) return;
-
-    sidebar.classList.add("profile-open");
     updateSidebarCurrentWidth();
 }
 
 function closeSidebarProfile() {
-    const sidebar = document.getElementById("appSidebar");
-
-    if (!sidebar) return;
-
-    sidebar.classList.remove("profile-open");
     updateSidebarCurrentWidth();
 }
 
@@ -3852,11 +3828,16 @@ function renderSidebarProfile() {
         state.manager ||
         "Not set";
 
+    const sidebarNameEl =
+        document.getElementById("sidebarUserName");
     const nameEl =
         document.getElementById("sidebarUserNameLg");
     const navNameEl =
         document.getElementById("sidebarNavUserName");
 
+    if (sidebarNameEl) {
+        sidebarNameEl.textContent = displayName;
+    }
     if (nameEl) {
         nameEl.textContent = displayName;
     }
@@ -3931,7 +3912,7 @@ function renderSidebarManagerLock() {
 
         if (label) {
             label.textContent =
-                locked ? "Manage..." : "Manage...";
+                locked ? "Manager" : "Manager";
         }
     });
 }
@@ -3941,32 +3922,18 @@ function updateSidebarCurrentWidth() {
 
     if (!sidebar) return;
 
-    const width = sidebar.classList.contains("profile-open")
-        ? getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width-profile").trim()
-        : getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width-nav").trim();
+    const width = getComputedStyle(document.documentElement)
+        .getPropertyValue("--sidebar-width-single")
+        .trim() || "260px";
 
     document.documentElement.style.setProperty("--sidebar-current-width", width);
 }
 
 function toggleSidebar() {
-    const sidebar = document.getElementById("appSidebar");
-
-    if (!sidebar) return;
-
-    const compact = sidebar.classList.contains("collapsed");
-    sidebar.classList.toggle("collapsed", !compact);
-    sidebar.classList.toggle("profile-open", compact);
-    sidebar.setAttribute("aria-expanded", compact ? "true" : "false");
     updateSidebarCurrentWidth();
 }
 
 function collapseSidebar() {
-    const sidebar = document.getElementById("appSidebar");
-    if (!sidebar) return;
-
-    sidebar.classList.add("collapsed");
-    sidebar.classList.remove("profile-open");
-    sidebar.setAttribute("aria-expanded", "false");
     updateSidebarCurrentWidth();
 }
 
@@ -4021,6 +3988,10 @@ function toggleTheme() {
             "#e5e7eb"
         );
     }
+    const themeIcon = document.getElementById("sidebarThemeIcon");
+    const themeLabel = document.getElementById("sidebarThemeLabel");
+    if (themeIcon) themeIcon.textContent = dark ? "☀️" : "🌙";
+    if (themeLabel) themeLabel.textContent = dark ? "Light Mode" : "Dark Mode";
 }
 
 if (localStorage.getItem("hisab_theme") === "dark") {
@@ -5938,13 +5909,6 @@ function saveSetting() {
 ========================================================= */
 
 function openSettingsInsideProfile() {
-    // Opening Settings must never collapse the sidebar.
-    const sidebar = document.getElementById("appSidebar");
-    if (sidebar) {
-        sidebar.classList.add("profile-open");
-        updateSidebarCurrentWidth();
-    }
-
     closeModal("profileModal");
 
     document
@@ -5989,13 +5953,6 @@ function closeSettingsPage() {
         .getElementById("settingsPage")
         .classList.remove("open");
 
-    // Keep the sidebar expanded after Settings is closed.
-    const sidebar = document.getElementById("appSidebar");
-    if (sidebar) {
-        sidebar.classList.add("profile-open");
-        updateSidebarCurrentWidth();
-    }
-
     const editor =
         document.getElementById(
             "standaloneSettingEditor"
@@ -6012,13 +5969,6 @@ function closeSettingsPage() {
 ========================================================= */
 
 function openHistoryInsideProfile() {
-    // Opening History must never collapse the sidebar.
-    const sidebar = document.getElementById("appSidebar");
-    if (sidebar) {
-        sidebar.classList.add("profile-open");
-        updateSidebarCurrentWidth();
-    }
-
     closeModal("profileModal");
 
     renderStandaloneHistory();
@@ -6032,13 +5982,6 @@ function closeHistoryPage() {
     document
         .getElementById("historyPage")
         .classList.remove("open");
-
-    // Keep the sidebar expanded after History is closed.
-    const sidebar = document.getElementById("appSidebar");
-    if (sidebar) {
-        sidebar.classList.add("profile-open");
-        updateSidebarCurrentWidth();
-    }
 }
 
 function renderStandaloneHistory() {
@@ -6228,41 +6171,17 @@ if (typeof auth !== "undefined" && auth && typeof auth.onAuthStateChanged === "f
 ========================================================= */
 document.addEventListener("DOMContentLoaded", function () {
     const sidebar = document.getElementById("appSidebar");
-    const profileTrigger = sidebar ? sidebar.querySelector(".sidebar-profile") : null;
-    if (!sidebar || !profileTrigger) return;
+    if (!sidebar) return;
 
-    sidebar.classList.add("collapsed");
-    sidebar.setAttribute("aria-expanded", "false");
+    sidebar.classList.remove("collapsed", "profile-open");
+    sidebar.setAttribute("aria-expanded", "true");
+    updateSidebarCurrentWidth();
 
-    profileTrigger.addEventListener("click", function (event) {
-        if (typeof toggleSidebar === "function") toggleSidebar();
-        event.stopPropagation();
-    });
-
-    sidebar.querySelectorAll(".sidebar-nav button").forEach(function (button) {
-        button.addEventListener("click", function (event) {
-            event.stopPropagation();
-        });
-    });
-
-    sidebar.querySelectorAll(".sidebar-expanded-actions button").forEach(function (button) {
-        button.addEventListener("click", function (event) {
-            event.stopPropagation();
-        });
-    });
-
-    const editButton = sidebar.querySelector(".sidebar-avatar-edit");
-    if (editButton) {
-        editButton.addEventListener("click", function (event) {
-            event.stopPropagation();
-        });
-    }
-
-    sidebar.querySelectorAll(".sidebar-pill").forEach(function (pill) {
-        pill.addEventListener("click", function (event) {
-            event.stopPropagation();
-        });
-    });
+    const isDark = document.body.classList.contains("dark");
+    const themeIcon = document.getElementById("sidebarThemeIcon");
+    const themeLabel = document.getElementById("sidebarThemeLabel");
+    if (themeIcon) themeIcon.textContent = isDark ? "☀️" : "🌙";
+    if (themeLabel) themeLabel.textContent = isDark ? "Light Mode" : "Dark Mode";
 });
 
 /* =========================================================
@@ -6952,8 +6871,6 @@ function toggleMobileDrawer() {
     if (!sidebar) return;
     var isOpen = sidebar.classList.toggle("mobile-drawer-open");
     if (isOpen) {
-        sidebar.classList.remove("collapsed");
-        sidebar.classList.add("profile-open");
         if (backdrop) backdrop.classList.remove("hidden");
     } else {
         if (backdrop) backdrop.classList.add("hidden");
@@ -6971,7 +6888,7 @@ function closeMobileDrawer() {
 document.addEventListener("DOMContentLoaded", function () {
     var sidebar = document.getElementById("appSidebar");
     if (!sidebar) return;
-    sidebar.querySelectorAll(".sidebar-nav button, .sidebar-expanded-actions button, .sidebar-logout-btn").forEach(function (btn) {
+    sidebar.querySelectorAll(".sidebar-nav button, .sidebar-logout-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
             if (window.innerWidth <= 768) {
                 closeMobileDrawer();

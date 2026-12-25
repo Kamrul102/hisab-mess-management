@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 
 <body>
@@ -184,10 +184,10 @@
 
         <div class="app-shell">
 
-            <!-- SIDEBAR -->
-            <aside id="appSidebar" class="app-sidebar collapsed">
+            <!-- SIDEBAR (Single Unified Panel) -->
+            <aside id="appSidebar" class="app-sidebar">
 
-                <!-- MINI / DEFAULT PROFILE -->
+                <!-- PROFILE SECTION -->
                 <div class="sidebar-profile">
                     <div class="sidebar-avatar-wrap">
                         <div class="profile">
@@ -215,49 +215,22 @@
                     </div>
                 </div>
 
-                <!-- SAME NAVIGATION IN MINI AND EXPANDED STATES -->
+                <!-- UNIFIED NAVIGATION -->
                 <ul class="menu sidebar-nav">
-                    <li class="active"><button onclick="tab('home', this)"><span class="icon sidebar-nav-icon">🏠</span><span class="sidebar-nav-label">Home</span></button></li>
-                    <li><button onclick="tab('meals', this)"><span class="icon sidebar-nav-icon">🍽️</span><span class="sidebar-nav-label">Meals</span></button></li>
-                    <li><button onclick="tab('accounts', this)"><span class="icon sidebar-nav-icon">💰</span><span class="sidebar-nav-label">Accounts</span></button></li>
+                    <li class="active"><button type="button" onclick="tab('home', this)"><span class="icon sidebar-nav-icon">🏠</span><span class="sidebar-nav-label">Home</span></button></li>
+                    <li><button type="button" onclick="tab('meals', this)"><span class="icon sidebar-nav-icon">🍽️</span><span class="sidebar-nav-label">Meals</span></button></li>
+                    <li><button type="button" onclick="tab('accounts', this)"><span class="icon sidebar-nav-icon">💰</span><span class="sidebar-nav-label">Accounts</span></button></li>
 
                     <hr class="divider">
 
-                    <li><button id="sidebarManagerLockBtn" class="sidebar-manager-lock" onclick="openManagerPanel()" aria-label="Manager lock"><span class="icon sidebar-nav-icon">🔐</span><span class="sidebar-nav-label">Manage...</span></button></li>
-                    <li class="nav-history"><button onclick="openHistoryInsideProfile()"><span class="icon sidebar-nav-icon">🕐</span><span class="sidebar-nav-label">History</span></button></li>
-                    <li class="nav-settings"><button onclick="openSettingsInsideProfile()"><span class="icon sidebar-nav-icon">⚙️</span><span class="sidebar-nav-label">Settings</span></button></li>
-                    <li class="nav-download"><button onclick="downloadPdfReport()"><span class="icon sidebar-nav-icon">📁</span><span class="sidebar-nav-label">Downlo...</span></button></li>
+                    <li><button type="button" id="sidebarManagerLockBtn" class="sidebar-manager-lock" onclick="openManagerPanel()" aria-label="Manager lock"><span class="icon sidebar-nav-icon">🔐</span><span class="sidebar-nav-label">Manager</span></button></li>
+                    <li class="nav-history"><button type="button" onclick="openHistoryInsideProfile()"><span class="icon sidebar-nav-icon">🕐</span><span class="sidebar-nav-label">History</span></button></li>
+                    <li class="nav-settings"><button type="button" onclick="openSettingsInsideProfile()"><span class="icon sidebar-nav-icon">⚙️</span><span class="sidebar-nav-label">Settings</span></button></li>
+                    <li class="nav-download"><button type="button" onclick="downloadPdfReport()"><span class="icon sidebar-nav-icon">📁</span><span class="sidebar-nav-label">Download</span></button></li>
+                    <li class="nav-theme"><button type="button" onclick="toggleTheme()"><span class="icon sidebar-nav-icon" id="sidebarThemeIcon">🌙</span><span class="sidebar-nav-label" id="sidebarThemeLabel">Dark Mode</span></button></li>
                 </ul>
 
-                <!-- EXPANDED PROFILE ACTIONS: visible only after clicking Profile -->
-                <div class="sidebar-expanded-actions" aria-label="Profile actions">
-                    <button type="button" class="sidebar-action-btn" onclick="toggleTheme()">
-                        <span class="sidebar-action-icon">🌙</span>
-                        <span>Dark Mode</span>
-                    </button>
-
-                    <button type="button" class="sidebar-action-btn" onclick="openHistoryInsideProfile()">
-                        <span class="sidebar-action-icon">🕐</span>
-                        <span>History</span>
-                    </button>
-
-                    <button type="button" class="sidebar-action-btn" onclick="openSettingsInsideProfile()">
-                        <span class="sidebar-action-icon">⚙️</span>
-                        <span>Settings</span>
-                    </button>
-
-                    <button type="button" class="sidebar-action-btn" onclick="downloadPdfReport()">
-                        <span class="sidebar-action-icon">📁</span>
-                        <span>Download</span>
-                    </button>
-
-                    <button type="button" class="sidebar-action-btn sidebar-action-logout" onclick="logout()">
-                        <span class="sidebar-action-icon">⏻</span>
-                        <span>Log Out</span>
-                    </button>
-                </div>
-
-                <button class="sidebar-logout-btn" onclick="logout()">
+                <button type="button" class="sidebar-logout-btn" onclick="logout()">
                     <span class="sidebar-logout-icon">⏻</span>
                     <span class="sidebar-logout-label">Log Out</span>
                 </button>
@@ -1111,7 +1084,7 @@
     <script src="firebase-config.js?v=6"></script>
     <script src="emailjs-config.js?v=6"></script>
     <script src="lang.js?v=6"></script>
-    <script src="app.js?v=6"></script>
+    <script src="app.js?v=7"></script>
 </body>
 
 </html>
