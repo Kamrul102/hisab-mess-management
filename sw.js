@@ -1,4 +1,4 @@
-const CACHE_NAME = "hisab-v9";
+const CACHE_NAME = "hisab-v10";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
