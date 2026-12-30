@@ -6358,12 +6358,24 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 /* =========================================================
-   PWA SERVICE WORKER REGISTRATION
+   PWA SERVICE WORKER REGISTRATION (Always Check Latest)
 ========================================================= */
 if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+    var hadSwController = !!navigator.serviceWorker.controller;
+    var swReloading = false;
+
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadSwController || swReloading) return;
+        swReloading = true;
+        window.location.reload();
+    });
+
     window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js").then(function (reg) {
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
             console.log("Hisab PWA Service Worker registered with scope:", reg.scope);
+            if (typeof reg.update === "function") {
+                reg.update().catch(function () {});
+            }
         }).catch(function (err) {
             console.log("Service Worker registration optional:", err);
         });

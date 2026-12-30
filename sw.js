@@ -1,12 +1,12 @@
-const CACHE_NAME = "hisab-v10";
+const CACHE_NAME = "hisab-v11";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
-  "./app.js",
-  "./lang.js",
-  "./firebase-config.js",
-  "./emailjs-config.js",
+  "./style.css?v=11",
+  "./app.js?v=11",
+  "./lang.js?v=6",
+  "./firebase-config.js?v=6",
+  "./emailjs-config.js?v=6",
   "./manifest.json"
 ];
 
@@ -29,24 +29,33 @@ self.addEventListener("activate", function (event) {
           }
         })
       );
+    }).then(function () {
+      return self.clients.claim();
     })
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", function (event) {
-  // Only handle GET requests and skip Firebase/external APIs
+  const reqUrl = event.request.url;
+
+  // Only handle GET requests and skip Firebase/external APIs and sw.js itself
   if (
     event.request.method !== "GET" ||
-    event.request.url.includes("firestore.googleapis.com") ||
-    event.request.url.includes("identitytoolkit.googleapis.com")
+    reqUrl.includes("sw.js") ||
+    reqUrl.includes("firestore.googleapis.com") ||
+    reqUrl.includes("identitytoolkit.googleapis.com")
   ) {
     return;
   }
 
-  // Network-First strategy: always fetch latest updates when online, fallback to cache offline
+  const isSameOrigin = reqUrl.startsWith(self.location.origin);
+  const fetchRequest = isSameOrigin
+    ? new Request(event.request, { cache: "no-cache" })
+    : event.request;
+
+  // Network-First strategy (bypassing stale HTTP cache for same-origin files)
   event.respondWith(
-    fetch(event.request)
+    fetch(fetchRequest)
       .then(function (networkResponse) {
         if (networkResponse && networkResponse.status === 200) {
           const responseClone = networkResponse.clone();
@@ -57,7 +66,9 @@ self.addEventListener("fetch", function (event) {
         return networkResponse;
       })
       .catch(function () {
-        return caches.match(event.request);
+        return caches.match(event.request).then(function (cached) {
+          return cached || (isSameOrigin ? caches.match("./index.html") : undefined);
+        });
       })
   );
 });
