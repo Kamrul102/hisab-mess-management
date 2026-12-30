@@ -1772,13 +1772,13 @@ function startDemoMode() {
         },
         meals: {},
         entries: [
-            { id: "e1", type: "income", member: "সাকিব (Manager)", amount: 3000, text: "মাসিক মেস জমা", date: yesterday, ts: Date.now() - 86400000 * 2 },
-            { id: "e2", type: "income", member: "তানভীর আহমেদ", amount: 3000, text: "মাসিক মেস জমা", date: yesterday, ts: Date.now() - 86400000 * 2 },
-            { id: "e3", type: "income", member: "রাকিব হাসান", amount: 3000, text: "মাসিক মেস জমা", date: yesterday, ts: Date.now() - 86400000 * 2 },
-            { id: "e4", type: "income", member: "সাজিদুর রহমান", amount: 3000, text: "মাসিক মেস জমা", date: yesterday, ts: Date.now() - 86400000 * 2 },
-            { id: "e5", type: "expense", member: "সাকিব (Manager)", amount: 2450, text: "সাপ্তাহিক বড় বাজার (মুরগি, চাল, তেল, মসলা)", date: yesterday, ts: Date.now() - 86400000 },
-            { id: "e6", type: "expense", member: "রাকিব হাসান", amount: 980, text: "সিলিন্ডার গ্যাস বিল পরিশোধ", date: today, ts: Date.now() - 3600000 * 5 },
-            { id: "e7", type: "expense", member: "তানভীর আহমেদ", amount: 650, text: "শাক-সবজি ও তাজা মাছ বাজার", date: today, ts: Date.now() - 3600000 * 2 }
+            { id: "e1", type: "income", category: "Monthly Deposit", member: "সাকিব (Manager)", amount: 3000, text: "মাসিক মেস জমা", date: yesterday, ts: Date.now() - 86400000 * 2 },
+            { id: "e2", type: "income", category: "Monthly Deposit", member: "তানভীর আহমেদ", amount: 3000, text: "মাসিক মেস জমা", date: yesterday, ts: Date.now() - 86400000 * 2 + 60000 },
+            { id: "e3", type: "income", category: "Advance", member: "রাকিব হাসান", amount: 3000, text: "অ্যাডভান্স জমা", date: yesterday, ts: Date.now() - 86400000 * 2 + 120000 },
+            { id: "e4", type: "income", category: "Monthly Deposit", member: "সাজিদুর রহমান", amount: 3000, text: "মাসিক মেস জমা", date: yesterday, ts: Date.now() - 86400000 * 2 + 180000 },
+            { id: "e5", type: "expense", category: "Bazar", member: "সাকিব (Manager)", amount: 2450, text: "সাপ্তাহিক বড় বাজার (মুরগি, চাল, তেল, মসলা)", date: yesterday, ts: Date.now() - 86400000 },
+            { id: "e6", type: "expense", category: "Gas", member: "রাকিব হাসান", amount: 980, text: "সিলিন্ডার গ্যাস বিল পরিশোধ", date: today, ts: Date.now() - 3600000 * 5 },
+            { id: "e7", type: "expense", category: "Meat", member: "তানভীর আহমেদ", amount: 650, text: "শাক-সবজি ও তাজা মাছ বাজার", date: today, ts: Date.now() - 3600000 * 2 }
         ],
         history: [
             { id: "h1", text: "সাকিব (Manager) সাপ্তাহিক বড় বাজার এন্ট্রি করেছেন (৳2450)", date: yesterday, ts: Date.now() - 86400000 },
@@ -1935,6 +1935,178 @@ function tab(id, btn) {
    PROFILE
 ========================================================= */
 
+function setActiveSidebarItem(btn) {
+    if (!btn || !btn.closest(".sidebar-nav")) return;
+
+    document.querySelectorAll(".sidebar-nav li").forEach(function (item) {
+        item.classList.remove("active");
+    });
+
+    var activeItem = btn.closest("li");
+    if (activeItem) activeItem.classList.add("active");
+}
+
+function openProfileFromNavigation(btn) {
+    var sidebarButton = document.querySelector(
+        '.sidebar-nav button[onclick*="openProfileFromNavigation"]'
+    );
+    var activeSidebarButton = btn && btn.closest(".sidebar-nav")
+        ? btn
+        : sidebarButton;
+
+    setActiveSidebarItem(activeSidebarButton);
+
+    var bottomNavButton = document.querySelector(
+        '#bottomNav .bnav-btn[onclick*="openProfileFromNavigation"]'
+    );
+    if (btn && btn.closest("#bottomNav")) {
+        activateBottomNav(btn);
+    } else if (bottomNavButton) {
+        activateBottomNav(bottomNavButton);
+    }
+
+    tab("myProfilePage", activeSidebarButton);
+}
+
+function renderTopbarForActivePage() {
+    var activePage = document.querySelector(".page.active");
+    var activePageId = activePage ? activePage.id : "";
+    var dashboardHeading = document.getElementById("dashboardTopbarHeading");
+    var profileHeading = document.getElementById("profileTopbarHeading");
+    var settingsHeading = document.getElementById("settingsTopbarHeading");
+    var managerHeading = document.getElementById("managerTopbarHeading");
+    var managerActions = document.getElementById("managerTopbarActions");
+    var specialPageActive = ["myProfilePage", "settingsPage", "managerPanel"].includes(activePageId);
+
+    if (dashboardHeading) dashboardHeading.classList.toggle("hidden", specialPageActive);
+    if (profileHeading) profileHeading.classList.toggle("hidden", activePageId !== "myProfilePage");
+    if (settingsHeading) settingsHeading.classList.toggle("hidden", activePageId !== "settingsPage");
+    if (managerHeading) managerHeading.classList.toggle("hidden", activePageId !== "managerPanel");
+    if (managerActions) managerActions.classList.toggle("hidden", activePageId !== "managerPanel");
+}
+
+function renderMyProfilePage() {
+    if (!state.user) return;
+
+    var user = state.user;
+    var name = user.name || "Not added";
+    var memberMeta = state.memberMeta && state.memberMeta[name] || {};
+    var role = isManager() ? "Manager" : "Member";
+    var joinDate = memberMeta.joinDate || user.joinDate || "";
+    var memberSince = joinDate ? formatJoinDateDisplay(String(joinDate)) : "Not added";
+    var birthday = user.birthday ? formatJoinDateDisplay(String(user.birthday)) : "Not added";
+    var entries = Array.isArray(state.entries) ? state.entries : [];
+    var totalPaid = entries
+        .filter(function (entry) {
+            return entry.type === "income" && entry.member === name;
+        })
+        .reduce(function (sum, entry) {
+            return sum + (Number(entry.amount) || 0);
+        }, 0);
+    var totalMeals = totalMealsForMember(name);
+    var balance = totalPaid - totalMeals * computeMealRate();
+    var username = user.username || user.userName || "Not added";
+
+    function setText(id, value) {
+        var element = document.getElementById(id);
+        if (element) {
+            element.textContent = value === null || typeof value === "undefined" || value === ""
+                ? "Not added"
+                : String(value);
+        }
+    }
+
+    setText("profilePageName", name);
+    setText("profilePageRole", role);
+    setText("profilePageContactRole", role);
+    setText("profilePageJoined", memberSince);
+    setText("profilePageMemberSince", memberSince);
+    setText("profilePageSummarySince", memberSince);
+    setText("profilePageEmail", user.email);
+    setText("profilePagePhone", user.phone);
+    setText("profilePageFullName", name);
+    setText("profilePageUsername", username);
+    setText("profilePageBirthday", birthday);
+    setText("profilePageProfession", user.profession);
+    setText("profilePageRoom", memberMeta.room);
+    setText("profilePageAddress", user.homeAddress || user.address);
+    setText("profilePageBloodGroup", user.bloodGroup);
+    setText("profilePageEmergency", user.emergencyContact || user.emergencyPhone);
+    setText("profilePagePaid", formatBDT(totalPaid));
+    setText("profilePageBalance", formatBDT(balance));
+    setText("profilePageMeals", String(totalMeals));
+
+    var avatar = document.getElementById("profilePageAvatar");
+    if (avatar) {
+        avatar.innerHTML = user.photo
+            ? '<img src="' + escapeHtml(user.photo) + '" alt="' + escapeHtml(name) + '">'
+            : escapeHtml(initials(name));
+    }
+}
+
+function renderSettingsPage() {
+    if (!state.user) return;
+
+    var user = state.user;
+    var name = user.name || "Not added";
+    var memberMeta = state.memberMeta && state.memberMeta[name] || {};
+    var notices = Array.isArray(state.notices) ? state.notices : [];
+
+    function setText(id, value) {
+        var element = document.getElementById(id);
+        if (element) {
+            element.textContent = value === null || typeof value === "undefined" || value === ""
+                ? "Not added"
+                : String(value);
+        }
+    }
+
+    setText("settingsProfileName", name);
+    setText("settingsProfileUsername", user.username || user.userName);
+    setText("settingsProfileEmail", user.email);
+    setText("settingsProfilePhone", user.phone);
+    setText("settingsProfileProfession", user.profession);
+    setText("settingsProfileRoom", memberMeta.room);
+    setText("settingsProfileAddress", user.homeAddress || user.address);
+    setText("settingsProfileBloodGroup", user.bloodGroup);
+    setText("settingsProfileEmergency", user.emergencyContact || user.emergencyPhone);
+    setText("settingsMealRate", formatBDT(computeMealRate()));
+    setText(
+        "settingsNoticeCount",
+        notices.length + (notices.length === 1 ? " notice" : " notices")
+    );
+
+    var languageButton = document.getElementById("settingsLanguageValue");
+    if (languageButton) {
+        languageButton.textContent = state.language === "bn" ? "বাংলা" : "English";
+    }
+
+    updateThemeSettingsButtons();
+}
+
+function renderProfileSummary() {
+    if (!state.user || !state.user.name) return;
+
+    var memberName = state.user.name;
+    var entries = Array.isArray(state.entries) ? state.entries : [];
+    var totalPaid = entries
+        .filter(function (entry) {
+            return entry.type === "income" && entry.member === memberName;
+        })
+        .reduce(function (sum, entry) {
+            return sum + (Number(entry.amount) || 0);
+        }, 0);
+    var totalMeals = totalMealsForMember(memberName);
+    var balance = totalPaid - totalMeals * computeMealRate();
+
+    var paidEl = document.getElementById("profilePaidAmount");
+    var balanceEl = document.getElementById("profileBalanceAmount");
+    var mealsEl = document.getElementById("profileMealCount");
+    if (paidEl) paidEl.textContent = formatBDT(totalPaid);
+    if (balanceEl) balanceEl.textContent = formatBDT(balance);
+    if (mealsEl) mealsEl.textContent = String(totalMeals);
+}
+
 function openProfile() {
     if (!state.user) {
         showCreate();
@@ -1956,6 +2128,7 @@ function openProfile() {
     document.getElementById("profileDisplayName").textContent =
         state.user.name;
 
+    renderProfileSummary();
     renderProfilePhoto();
 
     document.getElementById("profileModal").classList.add("open");
@@ -2069,9 +2242,8 @@ function renderProfilePhoto() {
    MODALS
 ========================================================= */
 
-function closeProfileSubPage(which) {
-    var id = which === "settings" ? "profileSettingsArea" : "profileHistoryArea";
-    var el = document.getElementById(id);
+function closeProfileSubPage() {
+    var el = document.getElementById("profileSettingsArea");
     if (el) {
         el.classList.add("hidden");
         el.style.display = "none";
@@ -2130,6 +2302,37 @@ function renderNotices() {
    MEALS
 ========================================================= */
 
+function getGuestMealCounts(mealEntry) {
+    var hasPerMealCounts = mealEntry && (
+        mealEntry.guestBreakfast !== undefined ||
+        mealEntry.guestMeal1 !== undefined ||
+        mealEntry.guestMeal2 !== undefined
+    );
+
+    if (!hasPerMealCounts) {
+        // Older guest counts had no meal slot, so keep them assigned to Lunch.
+        return {
+            breakfast: 0,
+            meal1: Number(mealEntry && mealEntry.guest) || 0,
+            meal2: 0
+        };
+    }
+
+    return {
+        breakfast: Number(mealEntry.guestBreakfast) || 0,
+        meal1: Number(mealEntry.guestMeal1) || 0,
+        meal2: Number(mealEntry.guestMeal2) || 0
+    };
+}
+
+function normalizeGuestMealCounts(mealEntry) {
+    var counts = getGuestMealCounts(mealEntry);
+    mealEntry.guestBreakfast = counts.breakfast;
+    mealEntry.guestMeal1 = counts.meal1;
+    mealEntry.guestMeal2 = counts.meal2;
+    mealEntry.guest = counts.breakfast + counts.meal1 + counts.meal2;
+}
+
 function ensureMealData() {
     const key = todayKey();
 
@@ -2152,6 +2355,7 @@ function ensureMealData() {
         )
     ) {
         state.meals[key][state.user.name] = {
+            breakfast: 0,
             meal1: state.meals[key].meal1 ? 1 : 0,
             meal2: state.meals[key].meal2 ? 1 : 0,
             guest: 0
@@ -2164,6 +2368,7 @@ function ensureMealData() {
     (state.members || []).forEach(function(name) {
         if (!state.meals[key][name]) {
             state.meals[key][name] = {
+                breakfast: 0,
                 meal1: 0,
                 meal2: 0,
                 guest: 0
@@ -2172,14 +2377,16 @@ function ensureMealData() {
 
         const member = state.meals[key][name];
 
+        member.breakfast =
+            Number(member.breakfast) || 0;
+
         member.meal1 =
             Number(member.meal1) || 0;
 
         member.meal2 =
             Number(member.meal2) || 0;
 
-        member.guest =
-            Number(member.guest) || 0;
+        normalizeGuestMealCounts(member);
     });
 
     return state.meals[key];
@@ -2283,24 +2490,27 @@ function setGuestMeal(name) {
     }
 
     const val = prompt(
-        "আজকে কতগুলো Guest Meal যোগ করতে চান? (0 লিখলে বন্ধ হয়ে যাবে)",
-        String(data[name].guest || 0)
+        "আজকে কতগুলো Guest Lunch যোগ করতে চান? (0 লিখলে বন্ধ হয়ে যাবে)",
+        String(data[name].guestMeal1 || 0)
     );
 
     if (val === null) return;
 
     const num = Number(val);
 
-    if (isNaN(num) || num < 0) {
-        alert("সঠিক সংখ্যা দিন (0 বা তার বেশি)।");
+    if (isNaN(num) || num < 0 || Math.floor(num) !== num) {
+        alert("অতিথির সংখ্যা ০ বা তার বেশি পূর্ণ সংখ্যা হতে হবে।");
         return;
     }
 
+    data[name].guestBreakfast = 0;
+    data[name].guestMeal1 = num;
+    data[name].guestMeal2 = 0;
     data[name].guest = num;
 
     log(
         name +
-        " set Guest Meal to " +
+        " set Guest Lunch to " +
         num
     );
 
@@ -2395,8 +2605,8 @@ function managerEditMeal(name) {
 
     const g = prompt(
         name +
-        " - Guest Meal koto?",
-        String(cur.guest || 0)
+        " - Guest Lunch koto?",
+        String(cur.guestMeal1 || 0)
     );
 
     if (g === null) return;
@@ -2405,21 +2615,23 @@ function managerEditMeal(name) {
     const v2 = Number(m2);
     const vg = Number(g);
 
-    if (
-        isNaN(v1) ||
-        isNaN(v2) ||
-        isNaN(vg) ||
-        v1 < 0 ||
-        v2 < 0 ||
-        vg < 0
-    ) {
+    if (isNaN(v1) || isNaN(v2) || v1 < 0 || v2 < 0) {
         alert("সঠিক সংখ্যা দিন (0 বা তার বেশি)।");
         return;
     }
 
+    if (isNaN(vg) || vg < 0 || Math.floor(vg) !== vg) {
+        alert("অতিথির সংখ্যা ০ বা তার বেশি পূর্ণ সংখ্যা হতে হবে।");
+        return;
+    }
+
     data[name] = {
+        breakfast: Number(cur.breakfast) || 0,
         meal1: v1,
         meal2: v2,
+        guestBreakfast: 0,
+        guestMeal1: vg,
+        guestMeal2: 0,
         guest: vg
     };
 
@@ -2559,7 +2771,7 @@ function renderMeals() {
                         <button
                             class="meal-person-btn ${m.guest > 0 ? "active" : ""}"
                             onclick="setGuestMeal('${escapeJs(name)}')">
-                            🎉 Guest: ${m.guest || 0}
+                            🎉 Guest Lunch: ${m.guest || 0}
                         </button>
                     `;
 
@@ -3264,8 +3476,8 @@ function totalMealsForMember(name) {
                 total +=
                     Number(m.meal2) || 0;
 
-                total +=
-                    Number(m.guest) || 0;
+                var guestCounts = getGuestMealCounts(m);
+                total += guestCounts.breakfast + guestCounts.meal1 + guestCounts.meal2;
             }
         });
 
@@ -3480,32 +3692,6 @@ function renderMemberSummary() {
 /* =========================================================
    HISTORY
 ========================================================= */
-
-function renderHistory() {
-    const el =
-        document.getElementById("historyList");
-
-    if (!el) return;
-
-    el.innerHTML =
-        state.history.length
-
-            ? state.history
-                .map(function (h) {
-                    return `
-                        <div class="history-item">
-                            ${escapeHtml(h.text)}
-                            <br>
-                            <small>
-                                ${escapeHtml(h.date)}
-                            </small>
-                        </div>
-                    `;
-                })
-                .join("")
-
-            : '<p class="locked">No activity yet.</p>';
-}
 
 function log(text) {
     state.history.unshift({
@@ -3766,6 +3952,9 @@ function renderAll() {
     renderHomeMenu();
     renderSidebarProfile();
     renderSidebarManagerLock();
+    renderTopbarForActivePage();
+    renderMyProfilePage();
+    renderSettingsPage();
 
     const memberCountEl = document.getElementById("homeMemberCount");
     if (memberCountEl) {
@@ -3774,7 +3963,6 @@ function renderAll() {
 
     renderMeals();
     renderAccounts();
-    renderHistory();
     renderNotices();
     renderManagerPanel();
     renderMemberInfoPage();
@@ -3957,6 +4145,17 @@ function collapseSidebar() {
     updateSidebarCurrentWidth();
 }
 
+function updateThemeSettingsButtons() {
+    var label = document.body.classList.contains("dark")
+        ? "☀️ Light Mode"
+        : "🌙 Dark Mode";
+
+    ["settingsThemeToggle", "profileThemeToggle"].forEach(function (id) {
+        var button = document.getElementById(id);
+        if (button) button.textContent = label;
+    });
+}
+
 function toggleTheme() {
     document.body.classList.toggle("dark");
 
@@ -4008,10 +4207,7 @@ function toggleTheme() {
             "#e5e7eb"
         );
     }
-    const themeIcon = document.getElementById("sidebarThemeIcon");
-    const themeLabel = document.getElementById("sidebarThemeLabel");
-    if (themeIcon) themeIcon.textContent = dark ? "☀️" : "🌙";
-    if (themeLabel) themeLabel.textContent = dark ? "Light Mode" : "Dark Mode";
+    updateThemeSettingsButtons();
 }
 
 if (localStorage.getItem("hisab_theme") === "dark") {
@@ -4284,7 +4480,7 @@ async function openManagerPanel(skipPinCheck) {
 
     if (
         activeEl &&
-        ["home", "meals", "accounts"].includes(activeEl.id)
+        ["home", "meals", "accounts", "myProfilePage", "settingsPage", "membersPage", "bazaarPage"].includes(activeEl.id)
     ) {
         preManagerPage =
             activeEl.id;
@@ -5141,7 +5337,7 @@ function renderMealEditPage() {
                                 <input
                                     type="number"
                                     min="0"
-                                    step="0.5"
+                                    step="1"
                                     value="${md.guest || 0}"
                                     onchange="
                                         updateMealEditCell(
@@ -5189,9 +5385,11 @@ function updateMealEditCell(
     const num =
         Number(value);
 
-    if (isNaN(num) || num < 0) {
+    if (isNaN(num) || num < 0 || (field === "guest" && Math.floor(num) !== num)) {
         alert(
-            "সঠিক সংখ্যা দিন (0 বা তার বেশি)।"
+            field === "guest"
+                ? "অতিথির সংখ্যা ০ বা তার বেশি পূর্ণ সংখ্যা হতে হবে।"
+                : "সঠিক সংখ্যা দিন (0 বা তার বেশি)।"
         );
 
         renderMealEditPage();
@@ -5204,13 +5402,21 @@ function updateMealEditCell(
 
     if (!data[name]) {
         data[name] = {
+            breakfast: 0,
             meal1: 0,
             meal2: 0,
             guest: 0
         };
     }
 
-    data[name][field] = num;
+    if (field === "guest") {
+        data[name].guestBreakfast = 0;
+        data[name].guestMeal1 = num;
+        data[name].guestMeal2 = 0;
+        data[name].guest = num;
+    } else {
+        data[name][field] = num;
+    }
 
     log(
         "Manager set " +
@@ -5221,7 +5427,7 @@ function updateMealEditCell(
                 ? "Meal 1"
                 : field === "meal2"
                     ? "Meal 2"
-                    : "Guest meal"
+                    : "Guest lunch"
         ) +
         " to " +
         num
@@ -5530,82 +5736,86 @@ function closeMemberInfoPage() {
 }
 
 function renderMemberInfoPage() {
-    const body =
-        document.getElementById(
-            "memberInfoTableBody"
-        );
+    const bodies = [
+        {
+            element: document.getElementById("memberInfoTableBody"),
+            showRoom: false
+        },
+        {
+            element: document.getElementById("managerMemberInfoTableBody"),
+            showRoom: true
+        }
+    ].filter(function (item) {
+        return !!item.element;
+    });
 
-    if (!body) return;
+    if (!bodies.length) return;
 
     const members =
         state.members || [];
 
-    body.innerHTML =
-        members.length
-
-            ? members.map(function (name) {
-
-                const phone =
-                    state.manager === name
-                        ? (
-                            state.managerPhone ||
-                            (
-                                state.user?.name === name
-                                    ? state.user.phone
-                                    : ""
-                            )
-                        )
-                        : (
-                            state.memberPhones?.[name] ||
-                            (
-                                state.user?.name === name
-                                    ? state.user.phone
-                                    : ""
-                            )
-                        );
-
-                const action =
-                    name === state.manager
-
-                        ? '<span class="locked">Manager</span>'
-
-                        : `
-                            <button
-                                class="member-remove-btn"
-                                onclick="removeMember('${escapeJs(name)}')">
-                                Remove
-                            </button>
-                        `;
-
-                return `
-                    <tr>
-
-                        <td>
-                            <b>
-                                ${escapeHtml(name)}
-                            </b>
-                        </td>
-
-                        <td class="member-phone">
-                            ${escapeHtml(phone || "Not added")}
-                        </td>
-
-                        <td>
-                            ${action}
-                        </td>
-
-                    </tr>
-                `;
-
-            }).join("")
-
+    const rows = members.map(function (name) {
+        const phone =
+            state.manager === name
+                ? (
+                    state.managerPhone ||
+                    (
+                        state.user?.name === name
+                            ? state.user.phone
+                            : ""
+                    )
+                )
+                : (
+                    state.memberPhones?.[name] ||
+                    (
+                        state.user?.name === name
+                            ? state.user.phone
+                            : ""
+                    )
+                );
+        const room = state.memberMeta && state.memberMeta[name]
+            ? state.memberMeta[name].room
+            : "";
+        const action = name === state.manager
+            ? '<span class="locked">Manager</span>'
             : `
-                <tr>
-                    <td colspan="3" class="locked">
-                        No members added yet.
-                    </td>
-                </tr>
+                <button
+                    class="member-remove-btn"
+                    onclick="removeMember('${escapeJs(name)}')">
+                    Remove
+                </button>
             `;
+
+        const nameCell = `<td><b>${escapeHtml(name)}</b></td>`;
+        const phoneCell = `<td class="member-phone">${escapeHtml(phone || "Not added")}</td>`;
+        const actionCell = `<td>${action}</td>`;
+
+        return {
+            regular: `
+                <tr>
+                    ${nameCell}
+                    ${phoneCell}
+                    ${actionCell}
+                </tr>
+            `,
+            withRoom: `
+                <tr>
+                    ${nameCell}
+                    <td>${escapeHtml(room || "Not added")}</td>
+                    ${phoneCell}
+                    ${actionCell}
+                </tr>
+            `
+        };
+    });
+
+    bodies.forEach(function (item) {
+        item.element.innerHTML = rows.length
+            ? rows.map(function (row) {
+                return item.showRoom ? row.withRoom : row.regular;
+            }).join("")
+            : '<tr><td colspan="' + (item.showRoom ? "4" : "3") + '" class="locked">No members added yet.</td></tr>';
+    });
 }
 
 
@@ -5931,19 +6141,26 @@ function saveSetting() {
 function openSettingsInsideProfile() {
     closeModal("profileModal");
 
-    document
-        .getElementById("settingsPage")
-        .classList.add("open");
+    var settingsButton = document.querySelector(
+        '.sidebar-nav button[onclick*="settingsPage"]'
+    );
+    tab("settingsPage", settingsButton);
+}
 
-    const privacy =
-        document.getElementById(
-            "privacySelect"
-        );
-
-    if (privacy) {
-        privacy.value =
-            state.privacy || "private";
+async function forgotPasswordFromSettings() {
+    if (!state.user || !state.user.email) {
+        alert("Add an email address to your profile before requesting a password reset.");
+        return;
     }
+
+    var identityInput = document.getElementById("loginIdentity");
+    if (!identityInput) {
+        alert("Password reset is not available on this page.");
+        return;
+    }
+
+    identityInput.value = state.user.email;
+    await forgotPassword();
 }
 
 function savePrivacySetting(value) {
@@ -5969,67 +6186,7 @@ function savePrivacySetting(value) {
 }
 
 function closeSettingsPage() {
-    document
-        .getElementById("settingsPage")
-        .classList.remove("open");
-
-    const editor =
-        document.getElementById(
-            "standaloneSettingEditor"
-        );
-
-    if (editor) {
-        editor.classList.add("hidden");
-    }
-}
-
-
-/* =========================================================
-   HISTORY PAGE
-========================================================= */
-
-function openHistoryInsideProfile() {
-    closeModal("profileModal");
-
-    renderStandaloneHistory();
-
-    document
-        .getElementById("historyPage")
-        .classList.add("open");
-}
-
-function closeHistoryPage() {
-    document
-        .getElementById("historyPage")
-        .classList.remove("open");
-}
-
-function renderStandaloneHistory() {
-    const el =
-        document.getElementById(
-            "standaloneHistoryList"
-        );
-
-    if (!el) return;
-
-    el.innerHTML =
-        state.history.length
-
-            ? state.history
-                .map(function (h) {
-                    return `
-                        <div class="history-item">
-                            ${escapeHtml(h.text)}
-                            <br>
-                            <small>
-                                ${escapeHtml(h.date)}
-                            </small>
-                        </div>
-                    `;
-                })
-                .join("")
-
-            : '<p class="locked">No activity yet.</p>';
+    tab("home");
 }
 
 
@@ -6197,11 +6354,7 @@ document.addEventListener("DOMContentLoaded", function () {
     sidebar.setAttribute("aria-expanded", "true");
     updateSidebarCurrentWidth();
 
-    const isDark = document.body.classList.contains("dark");
-    const themeIcon = document.getElementById("sidebarThemeIcon");
-    const themeLabel = document.getElementById("sidebarThemeLabel");
-    if (themeIcon) themeIcon.textContent = isDark ? "☀️" : "🌙";
-    if (themeLabel) themeLabel.textContent = isDark ? "Light Mode" : "Dark Mode";
+    updateThemeSettingsButtons();
 });
 
 /* =========================================================
@@ -6630,15 +6783,13 @@ function shareToWhatsApp(type) {
 ========================================================= */
 
 function updateMealRateCard() {
-    var totalExpense = 0, totalMeals = 0;
+    var totalExpense = 0;
     (state.entries || []).forEach(function(e) {
         if (e.type === "expense") totalExpense += (e.amount || 0);
     });
-    Object.values(state.meals || {}).forEach(function(day) {
-        Object.values(day).forEach(function(m) {
-            totalMeals += (m.meal1 || 0) + (m.meal2 || 0);
-        });
-    });
+    var totalMeals = (state.members || []).reduce(function(total, name) {
+        return total + totalMealsForMember(name);
+    }, 0);
     var rate = totalMeals > 0 ? totalExpense / totalMeals : 0;
 
     var el1 = document.getElementById("mrfTotalExpense");
@@ -6650,12 +6801,8 @@ function updateMealRateCard() {
 
     // My breakdown
     if (state.user && state.user.name) {
-        var myMeals = 0, myDeposit = 0;
-        Object.values(state.meals || {}).forEach(function(day) {
-            if (day[state.user.name]) {
-                myMeals += (day[state.user.name].meal1 || 0) + (day[state.user.name].meal2 || 0);
-            }
-        });
+        var myMeals = totalMealsForMember(state.user.name);
+        var myDeposit = 0;
         (state.entries || []).forEach(function(e) {
             if (e.type === "income" && e.member === state.user.name) myDeposit += (e.amount || 0);
         });
@@ -6925,6 +7072,7 @@ if (_originalLogout) {
         hideBottomNav();
         if (typeof closeUserDropdown === "function") closeUserDropdown();
         document.body.classList.remove("hm-members-active");
+        document.body.classList.remove("ha-accounts-active");
         return _originalLogout.apply(this, arguments);
     };
 }
@@ -7033,13 +7181,10 @@ function openExpensesShortcut(btn) {
     if (btn) {
         tab("accounts", btn);
     }
-    if (typeof isManager === "function" && isManager() && state.managerUnlocked && typeof openEntryPage === "function") {
-        if (typeof setEntryType === "function") setEntryType("expense");
-        openEntryPage();
-    } else if (!btn) {
-        if (typeof openManagerPanel === "function") {
-            openManagerPanel();
-        }
+    if (typeof openAccountTxModal === "function") {
+        openAccountTxModal("expense");
+    } else if (typeof openManagerPanel === "function") {
+        openManagerPanel();
     }
 }
 
@@ -7053,17 +7198,12 @@ function handleQuickAddMember() {
 
 function quickSetAllTodayMeals(val) {
     if (!state.user) return;
-    var dayKey = todayKey();
-    if (!state.meals) state.meals = {};
-    if (!state.meals[dayKey]) state.meals[dayKey] = {};
     var userName = state.user.name || (state.members && state.members[0]) || "";
     if (!userName) return;
-    if (!state.meals[dayKey][userName]) {
-        state.meals[dayKey][userName] = { breakfast: 0, meal1: 0, meal2: 0, guest: 0 };
-    }
-    state.meals[dayKey][userName].breakfast = val ? 1 : 0;
-    state.meals[dayKey][userName].meal1 = val ? 1 : 0;
-    state.meals[dayKey][userName].meal2 = val ? 1 : 0;
+    var entry = getDashboardMealRecord(userName);
+    entry.breakfast = val ? 1 : 0;
+    entry.meal1 = val ? 1 : 0;
+    entry.meal2 = val ? 1 : 0;
     save();
     if (typeof log === "function") {
         log(userName + " সব আজকের মিল → " + (val ? "ON" : "OFF"));
@@ -7079,16 +7219,57 @@ function toggleDashMemberMeal(memberName, field) {
         showCopyToast("শুধু নিজের বা Unlock করা Manager মিল বদলাতে পারবে");
         return;
     }
-    var dayKey = todayKey();
-    if (!state.meals) state.meals = {};
-    if (!state.meals[dayKey]) state.meals[dayKey] = {};
-    if (!state.meals[dayKey][memberName]) {
-        state.meals[dayKey][memberName] = { breakfast: 0, meal1: 0, meal2: 0, guest: 0 };
-    }
-    var cur = Number(state.meals[dayKey][memberName][field]) || 0;
-    state.meals[dayKey][memberName][field] = cur > 0 ? 0 : 1;
+    var entry = getDashboardMealRecord(memberName);
+    var cur = Number(entry[field]) || 0;
+    entry[field] = cur > 0 ? 0 : 1;
     save();
     if (typeof updateQuickActionUI === "function") updateQuickActionUI();
+    renderAll();
+}
+
+function getDashboardMealRecord(memberName) {
+    var todayData = ensureMealData();
+    if (!todayData[memberName]) {
+        todayData[memberName] = {
+            breakfast: 0,
+            meal1: 0,
+            meal2: 0,
+            guest: 0
+        };
+    }
+
+    var entry = todayData[memberName];
+    entry.breakfast = Number(entry.breakfast) || 0;
+    entry.meal1 = Number(entry.meal1) || 0;
+    entry.meal2 = Number(entry.meal2) || 0;
+    normalizeGuestMealCounts(entry);
+    return entry;
+}
+
+function setDashboardGuestMeal(memberName, value) {
+    var isSelf = state.user && state.user.name === memberName;
+    var canManager = typeof isManager === "function" && isManager() && state.managerUnlocked;
+    if (!isSelf && !canManager) {
+        showCopyToast("শুধু নিজের বা Unlock করা Manager অতিথির মিল বদলাতে পারবে");
+        return;
+    }
+
+    var count = Number(value);
+    if (isNaN(count) || count < 0 || Math.floor(count) !== count) {
+        alert("অতিথির সংখ্যা ০ বা তার বেশি পূর্ণ সংখ্যা হতে হবে।");
+        renderAll();
+        return;
+    }
+
+    var entry = getDashboardMealRecord(memberName);
+    entry.guestBreakfast = 0;
+    entry.guestMeal1 = count;
+    entry.guestMeal2 = 0;
+    normalizeGuestMealCounts(entry);
+    save();
+    if (typeof log === "function") {
+        log(memberName + " Guest Meal: " + count);
+    }
     renderAll();
 }
 
@@ -7194,7 +7375,6 @@ function renderDashboard() {
     // Header info
     var u = state.user;
     var displayName = (u && u.name) || state.manager || "Guest";
-    var roleText = (typeof isManager === "function" && isManager()) ? "Manager" : "Member";
 
     var greetNameEl = document.getElementById("homeWelcomeName");
     if (greetNameEl) greetNameEl.textContent = displayName;
@@ -7202,19 +7382,15 @@ function renderDashboard() {
     var dateEl = document.getElementById("hbHeaderDate");
     if (dateEl) dateEl.textContent = formatHeaderDate();
 
-    var topNameEl = document.getElementById("hbTopUserName");
-    var topRoleEl = document.getElementById("hbTopUserRole");
     var topAvatarEl = document.getElementById("hbTopAvatar");
-    var ddCodeEl = document.getElementById("hbDropdownMessCode");
-    if (topNameEl) topNameEl.textContent = displayName;
-    if (topRoleEl) topRoleEl.textContent = roleText;
+    var dashboardMessCodeEl = document.getElementById("hbDashboardMessCode");
     if (topAvatarEl) {
         topAvatarEl.innerHTML = (u && u.photo)
             ? '<img src="' + u.photo + '" alt="' + escapeHtml(displayName) + '">'
             : escapeHtml(initials(displayName));
     }
-    if (ddCodeEl) {
-        ddCodeEl.textContent = state.messCode || localStorage.getItem("messCode") || "-";
+    if (dashboardMessCodeEl) {
+        dashboardMessCodeEl.textContent = state.messCode || localStorage.getItem("messCode") || "-";
     }
 
     var noticeBadge = document.getElementById("hbNoticeBadge");
@@ -7239,35 +7415,17 @@ function renderDashboard() {
     var notEatingMembers = Math.max(0, members.length - eatingMembers);
     var mealPct = members.length > 0 ? Math.round((eatingMembers / members.length) * 100) : 0;
 
-    var entries = Array.isArray(state.entries) ? state.entries : [];
-    var incomeEntries = entries.filter(function (e) { return e.type === "income"; });
-    var expenseEntries = entries.filter(function (e) { return e.type === "expense"; });
-    var totalDeposits = incomeEntries.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
-    var totalExpenses = expenseEntries.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
-    var netBalance = totalDeposits - totalExpenses;
-    var mealRate = typeof computeMealRate === "function" ? computeMealRate() : 0;
-
     // Row 1 KPIs
     var elTotMem = document.getElementById("dashTotalMembers");
     var elActMem = document.getElementById("dashActiveMembers");
     var elTodayMeals = document.getElementById("dashTodayMeals");
     var elTodayPct = document.getElementById("dashTodayMealsPct");
     var elProgBar = document.getElementById("dashMealsProgressBar");
-    var elTotDep = document.getElementById("dashTotalDeposits");
-    var elDepCnt = document.getElementById("dashDepositCount");
-    var elTotExp = document.getElementById("dashTotalExpenses");
-    var elExpCnt = document.getElementById("dashExpenseCount");
-
     if (elTotMem) elTotMem.textContent = String(members.length);
     if (elActMem) elActMem.textContent = String(eatingMembers);
     if (elTodayMeals) elTodayMeals.textContent = eatingMembers + " / " + members.length;
     if (elTodayPct) elTodayPct.textContent = mealPct + "% Taking Meal";
     if (elProgBar) elProgBar.style.width = mealPct + "%";
-    if (elTotDep) elTotDep.textContent = formatBDT(totalDeposits);
-    if (elDepCnt) elDepCnt.textContent = incomeEntries.length + " entries";
-    if (elTotExp) elTotExp.textContent = formatBDT(totalExpenses);
-    if (elExpCnt) elExpCnt.textContent = expenseEntries.length + " entries";
-
     // Row 2 Left: Cooking Status Timeline
     var cookDateEl = document.getElementById("dashCookingDateShort");
     if (cookDateEl) cookDateEl.textContent = formatShortDate();
@@ -7336,14 +7494,21 @@ function renderDashboard() {
                 var bOn = (Number(m.breakfast) || 0) > 0;
                 var lOn = (Number(m.meal1) || 0) > 0;
                 var dOn = (Number(m.meal2) || 0) > 0;
+                var guestCounts = getGuestMealCounts(m);
+                var guestTotal = guestCounts.breakfast + guestCounts.meal1 + guestCounts.meal2;
                 var count = (bOn ? 1 : 0) + (lOn ? 1 : 0) + (dOn ? 1 : 0);
+                var canEditGuestMeal =
+                    (u && u.name === name) ||
+                    (typeof isManager === "function" && isManager() && state.managerUnlocked);
+                var guestMealCell = canEditGuestMeal
+                    ? '<div class="hb-guest-count-control">' +
+                        '<input type="number" min="0" step="1" value="' + guestTotal + '"' +
+                            ' aria-label="' + escapeHtml(name) + ' Guest Meal count"' +
+                            ' onchange="setDashboardGuestMeal(\'' + escapeJs(name) + '\', this.value)">' +
+                        '<span>জন</span>' +
+                      '</div>'
+                    : '<strong>' + guestTotal + ' জন</strong>';
 
-                var mMeals = typeof totalMealsForMember === "function" ? totalMealsForMember(name) : 0;
-                var mDeposit = incomeEntries
-                    .filter(function (e) { return e.member === name; })
-                    .reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
-                var mBal = mDeposit - (mMeals * mealRate);
-                var balCls = mBal > 0 ? "hb-bal-pos" : (mBal < 0 ? "hb-bal-neg" : "hb-bal-zero");
                 var avatarContent = (u && u.name === name && u.photo)
                     ? '<img src="' + u.photo + '" alt="' + escapeHtml(name) + '">'
                     : escapeHtml(initials(name));
@@ -7353,30 +7518,14 @@ function renderDashboard() {
                     '<td><button type="button" class="hb-onoff-btn ' + (bOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="toggleDashMemberMeal(\'' + escapeJs(name) + '\',\'breakfast\')">' + (bOn ? "ON" : "OFF") + '</button></td>' +
                     '<td><button type="button" class="hb-onoff-btn ' + (lOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="toggleDashMemberMeal(\'' + escapeJs(name) + '\',\'meal1\')">' + (lOn ? "ON" : "OFF") + '</button></td>' +
                     '<td><button type="button" class="hb-onoff-btn ' + (dOn ? "hb-onoff-on" : "hb-onoff-off") + '" onclick="toggleDashMemberMeal(\'' + escapeJs(name) + '\',\'meal2\')">' + (dOn ? "ON" : "OFF") + '</button></td>' +
+                    '<td>' + guestMealCell + '</td>' +
                     '<td><strong>' + count + ' / 3</strong></td>' +
-                    '<td class="' + balCls + '">' + formatBDT(Math.abs(mBal)) + '</td>' +
                 '</tr>';
             }).join("");
         }
     }
 
-    // Row 4: Monthly Summary Bottom Cards
-    var elMDep = document.getElementById("dashMonthDeposits");
-    var elMExp = document.getElementById("dashMonthExpenses");
-    var elMBal = document.getElementById("dashMonthBalance");
-    var elMRate = document.getElementById("dashMealRate");
-
-    if (elMDep) elMDep.textContent = formatBDT(totalDeposits);
-    if (elMExp) elMExp.textContent = formatBDT(totalExpenses);
-    if (elMBal) elMBal.textContent = formatBDT(netBalance);
-    if (elMRate) elMRate.textContent = formatBDT(mealRate);
-
-    // Sync Dark Mode toggle icon & label in dropdown
-    var isDark = document.body.classList.contains("dark");
-    var themeIcon = document.getElementById("sidebarThemeIcon");
-    var themeLabel = document.getElementById("sidebarThemeLabel");
-    if (themeIcon) themeIcon.textContent = isDark ? "☀️" : "🌙";
-    if (themeLabel) themeLabel.textContent = isDark ? "Light Mode" : "Dark Mode";
+    updateThemeSettingsButtons();
 }
 
 function renderMembersDirectoryPage() {
@@ -7844,12 +7993,582 @@ document.addEventListener("click", function (event) {
     }
 });
 
-// Keep body.hm-members-active in sync with active page so header matches Members mockup
+// Keep body.hm-members-active & body.ha-accounts-active in sync with active page
 var _originalTabV8 = typeof tab === "function" ? tab : null;
 if (_originalTabV8) {
     tab = function (id, btn) {
         var res = _originalTabV8.apply(this, arguments);
         document.body.classList.toggle("hm-members-active", id === "membersPage");
+        document.body.classList.toggle("ha-accounts-active", id === "accounts");
+        if (id === "accounts" && typeof renderAccountsView === "function") {
+            renderAccountsView();
+        }
+        return res;
+    };
+}
+
+/* =========================================================
+   HISAB ACCOUNTS PAGE CONTROLLER (v10)
+   Deposits + Expenses + 3-Line Overview Chart + Running Bal
+========================================================= */
+
+var haState = {
+    period: "all",
+    typeFilter: "all",
+    memberFilter: "",
+    categoryFilter: "",
+    search: "",
+    showAllTx: false,
+    modalType: "income"
+};
+
+function inferTxCategory(entry) {
+    if (entry && entry.category) return entry.category;
+    var txt = String((entry && (entry.desc || entry.text)) || "").toLowerCase();
+    if (entry && entry.type === "income") {
+        if (txt.indexOf("advance") !== -1 || txt.indexOf("অ্যাডভান্স") !== -1) return "Advance";
+        return "Monthly Deposit";
+    }
+    if (txt.indexOf("মাংস") !== -1 || txt.indexOf("মুরগি") !== -1 || txt.indexOf("মাছ") !== -1 || txt.indexOf("meat") !== -1) return "Meat";
+    if (txt.indexOf("গ্যাস") !== -1 || txt.indexOf("gas") !== -1) return "Gas";
+    if (txt.indexOf("বিল") !== -1 || txt.indexOf("বিদ্যুৎ") !== -1 || txt.indexOf("wifi") !== -1 || txt.indexOf("utility") !== -1) return "Utility";
+    if (txt.indexOf("বাজার") !== -1 || txt.indexOf("bazar") !== -1 || txt.indexOf("bazaar") !== -1) return "Bazar";
+    return "Other";
+}
+
+function getCategoryPillClass(cat) {
+    var k = String(cat || "").toLowerCase();
+    if (k.indexOf("deposit") !== -1) return "ha-cat-deposit";
+    if (k.indexOf("advance") !== -1) return "ha-cat-advance";
+    if (k.indexOf("bazar") !== -1) return "ha-cat-bazar";
+    if (k.indexOf("meat") !== -1) return "ha-cat-meat";
+    if (k.indexOf("gas") !== -1) return "ha-cat-gas";
+    if (k.indexOf("utility") !== -1) return "ha-cat-utility";
+    return "";
+}
+
+function getPeriodStartIso(period) {
+    var now = new Date();
+    if (period === "month") {
+        var m = String(now.getMonth() + 1).padStart(2, "0");
+        return now.getFullYear() + "-" + m + "-01";
+    }
+    if (period === "7d") {
+        var d7 = new Date(now.getTime() - 6 * 86400000);
+        return d7.toISOString().slice(0, 10);
+    }
+    if (period === "30d") {
+        var d30 = new Date(now.getTime() - 29 * 86400000);
+        return d30.toISOString().slice(0, 10);
+    }
+    return "";
+}
+
+function formatTxDate(dateStr, ts) {
+    var d = null;
+    if (ts) d = new Date(ts);
+    else if (dateStr) d = new Date(dateStr + (dateStr.length === 10 ? "T12:00:00" : ""));
+    if (!d || isNaN(d.getTime())) {
+        return { date: dateStr || "—", time: "" };
+    }
+    var datePart = d.getDate() + " " + d.toLocaleString("en-US", { month: "short" }) + " " + d.getFullYear();
+    var timePart = ts ? d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }) : "";
+    return { date: datePart, time: timePart };
+}
+
+function formatShortChartLabel(iso) {
+    if (!iso) return "";
+    var d = new Date(iso + (iso.length === 10 ? "T00:00:00" : ""));
+    if (isNaN(d.getTime())) return iso;
+    return String(d.getDate()).padStart(2, "0") + " " + d.toLocaleString("en-US", { month: "short" });
+}
+
+function renderAccountsOverviewChart(sortedEntries, openingBal) {
+    var canvas = document.getElementById("analyticsChart");
+    if (!canvas || typeof Chart === "undefined") return;
+
+    // Group daily totals chronologically
+    var dayMap = {};
+    sortedEntries.forEach(function (e) {
+        var dk = e.date || todayKey();
+        if (!dayMap[dk]) dayMap[dk] = { dep: 0, exp: 0 };
+        var amt = Number(e.amount) || 0;
+        if (e.type === "income") dayMap[dk].dep += amt;
+        else dayMap[dk].exp += amt;
+    });
+
+    var days = Object.keys(dayMap).sort();
+    if (!days.length) {
+        var t = todayKey();
+        days = [t];
+        dayMap[t] = { dep: 0, exp: 0 };
+    }
+    // Add an initial baseline point if only 1-2 days exist so the curves look smooth
+    var labels = [];
+    var depSeries = [];
+    var expSeries = [];
+    var balSeries = [];
+    var cumDep = 0;
+    var cumExp = 0;
+
+    if (days.length < 3) {
+        labels.push("Start");
+        depSeries.push(0);
+        expSeries.push(0);
+        balSeries.push(openingBal);
+    }
+
+    days.forEach(function (dk) {
+        cumDep += dayMap[dk].dep;
+        cumExp += dayMap[dk].exp;
+        labels.push(formatShortChartLabel(dk));
+        depSeries.push(cumDep);
+        expSeries.push(cumExp);
+        balSeries.push(openingBal + cumDep - cumExp);
+    });
+
+    if (myAnalyticsChart && typeof myAnalyticsChart.destroy === "function") {
+        myAnalyticsChart.destroy();
+    }
+
+    var ctx = canvas.getContext("2d");
+    var isDark = document.body.classList.contains("dark");
+    var gridColor = isDark ? "rgba(148,163,184,0.14)" : "rgba(15,23,42,0.06)";
+    var tickColor = isDark ? "#9fb2a9" : "#64748b";
+
+    var makeGrad = function (rgbaTop) {
+        var g = ctx.createLinearGradient(0, 0, 0, 220);
+        g.addColorStop(0, rgbaTop);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        return g;
+    };
+
+    myAnalyticsChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: "Deposits",
+                    data: depSeries,
+                    borderColor: "#16a34a",
+                    backgroundColor: makeGrad("rgba(22,163,74,0.18)"),
+                    borderWidth: 2.5,
+                    tension: 0.42,
+                    fill: true,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: "#16a34a"
+                },
+                {
+                    label: "Balance",
+                    data: balSeries,
+                    borderColor: "#4f46e5",
+                    backgroundColor: makeGrad("rgba(79,70,229,0.14)"),
+                    borderWidth: 2.5,
+                    tension: 0.42,
+                    fill: true,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: "#4f46e5"
+                },
+                {
+                    label: "Expenses",
+                    data: expSeries,
+                    borderColor: "#ef4444",
+                    backgroundColor: makeGrad("rgba(239,68,68,0.16)"),
+                    borderWidth: 2.5,
+                    tension: 0.42,
+                    fill: true,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: "#ef4444"
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            return context.dataset.label + ": ৳ " + Number(context.parsed.y || 0).toLocaleString("en-US");
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: tickColor, font: { size: 11 } }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: gridColor },
+                    ticks: {
+                        color: tickColor,
+                        font: { size: 11 },
+                        callback: function (v) {
+                            return v >= 1000 ? (v / 1000) + "k" : v;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Replace legacy doughnut chart call with our 3-line Account Overview chart
+var _origRenderAnalyticsChart = typeof renderAnalyticsChart === "function" ? renderAnalyticsChart : null;
+renderAnalyticsChart = function () {
+    if (document.getElementById("haTxTableBody")) {
+        return; // renderAccountsView renders the smooth 3-line overview chart directly
+    }
+    if (_origRenderAnalyticsChart) return _origRenderAnalyticsChart.apply(this, arguments);
+};
+
+function renderAccountsView() {
+    var allEntries = Array.isArray(state.entries) ? state.entries.slice() : [];
+
+    // Populate member filter options
+    var mfSel = document.getElementById("haMemberFilter");
+    if (mfSel) {
+        var curVal = mfSel.value;
+        var mems = Array.isArray(state.members) ? state.members : [];
+        mfSel.innerHTML = '<option value="">All Members</option>' + mems.map(function (m) {
+            return '<option value="' + escapeHtml(m) + '"' + (curVal === m ? " selected" : "") + '>' + escapeHtml(m) + '</option>';
+        }).join("");
+    }
+
+    // Chronological order for accurate running balance
+    var chronoAll = allEntries.slice().sort(function (a, b) {
+        var ta = a.ts || new Date((a.date || "1970-01-01") + "T00:00:00").getTime();
+        var tb = b.ts || new Date((b.date || "1970-01-01") + "T00:00:00").getTime();
+        return ta - tb;
+    });
+
+    // Attach running balance (all-time)
+    var running = 0;
+    var enrichedAll = chronoAll.map(function (e, idx) {
+        var amt = Number(e.amount) || 0;
+        if (e.type === "income") running += amt;
+        else running -= amt;
+        return {
+            entry: e,
+            id: e.id || ("row_" + idx),
+            date: e.date || todayKey(),
+            ts: e.ts || 0,
+            type: e.type === "income" ? "income" : "expense",
+            category: inferTxCategory(e),
+            desc: e.desc || e.text || "—",
+            member: e.member || "—",
+            amount: amt,
+            balanceAfter: running
+        };
+    });
+
+    var startIso = getPeriodStartIso(haState.period);
+    var openingBal = 0;
+    var periodItems = enrichedAll.filter(function (x) {
+        if (startIso && x.date < startIso) {
+            openingBal += (x.type === "income" ? x.amount : -x.amount);
+            return false;
+        }
+        return true;
+    });
+
+    var periodDep = periodItems.filter(function (x) { return x.type === "income"; })
+        .reduce(function (s, x) { return s + x.amount; }, 0);
+    var periodExp = periodItems.filter(function (x) { return x.type === "expense"; })
+        .reduce(function (s, x) { return s + x.amount; }, 0);
+    var currentBal = openingBal + periodDep - periodExp;
+
+    var allDep = enrichedAll.filter(function (x) { return x.type === "income"; })
+        .reduce(function (s, x) { return s + x.amount; }, 0);
+    var allExp = enrichedAll.filter(function (x) { return x.type === "expense"; })
+        .reduce(function (s, x) { return s + x.amount; }, 0);
+    var overallBal = allDep - allExp;
+    var myName = state.user && state.user.name ? state.user.name : "";
+    var myDeposit = myName
+        ? enrichedAll.filter(function (x) { return x.type === "income" && x.member === myName; })
+            .reduce(function (s, x) { return s + x.amount; }, 0)
+        : 0;
+    var myMealCost = myName ? totalMealsForMember(myName) * computeMealRate() : 0;
+    var myBalance = myDeposit - myMealCost;
+
+    var setT = function (id, val) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+    };
+
+    var depRatio = (periodDep + periodExp) > 0 ? Math.round((periodDep / (periodDep + periodExp)) * 100) : 0;
+    var expRatio = (periodDep + periodExp) > 0 ? Math.round((periodExp / (periodDep + periodExp)) * 100) : 0;
+
+    setT("haKpiDeposits", formatBDT(periodDep));
+    setT("haKpiExpenses", formatBDT(periodExp));
+    setT("haKpiBalance", formatBDT(currentBal));
+    setT("haKpiMyBalance", formatBDT(myBalance));
+    setT("haMyBalanceMember", myName ? "For " + myName : "Personal balance");
+    setT("haDepositPct", depRatio + "% share");
+    setT("haExpensePct", expRatio + "% share");
+    setT("haTillDate", "Till " + formatShortDate());
+
+    // Chart
+    renderAccountsOverviewChart(periodItems.map(function (x) { return x.entry; }), openingBal);
+
+    // Apply UI table filters
+    var tableRows = periodItems.filter(function (x) {
+        if (haState.typeFilter !== "all" && x.type !== haState.typeFilter) return false;
+        if (haState.memberFilter && x.member !== haState.memberFilter) return false;
+        if (haState.categoryFilter && x.category !== haState.categoryFilter) return false;
+        if (haState.search) {
+            var q = haState.search.toLowerCase();
+            if (x.desc.toLowerCase().indexOf(q) === -1 && x.member.toLowerCase().indexOf(q) === -1 && x.category.toLowerCase().indexOf(q) === -1) {
+                return false;
+            }
+        }
+        return true;
+    }).slice().reverse();
+
+    var visibleRows = haState.showAllTx ? tableRows : tableRows.slice(0, 6);
+    var tbody = document.getElementById("haTxTableBody");
+    if (tbody) {
+        if (!visibleRows.length) {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--hb-muted)">No transactions found for the selected filters.</td></tr>';
+        } else {
+            tbody.innerHTML = visibleRows.map(function (x, i) {
+                var dt = formatTxDate(x.date, x.ts);
+                var isInc = x.type === "income";
+                var catCls = getCategoryPillClass(x.category);
+                return '<tr>' +
+                    '<td>' + (i + 1) + '</td>' +
+                    '<td><div class="ha-tx-date"><span>' + escapeHtml(dt.date) + '</span>' + (dt.time ? '<small>' + escapeHtml(dt.time) + '</small>' : '') + '</div></td>' +
+                    '<td><span class="ha-type-pill ' + (isInc ? "ha-type-deposit" : "ha-type-expense") + '">' + (isInc ? "↓ Deposit" : "↗ Expense") + '</span></td>' +
+                    '<td><span class="ha-cat-pill ' + catCls + '">' + escapeHtml(x.category) + '</span></td>' +
+                    '<td>' + escapeHtml(x.desc) + '</td>' +
+                    '<td>' + escapeHtml(x.member) + '</td>' +
+                    '<td class="hm-td-right ' + (isInc ? "ha-bd-pos" : "ha-bd-neg") + '">' + (isInc ? "+ " : "- ") + Math.round(x.amount).toLocaleString("en-US") + '</td>' +
+                    '<td class="hm-td-right" style="font-weight:600">' + Math.round(x.balanceAfter).toLocaleString("en-US") + '</td>' +
+                    '<td class="hm-td-center"><button type="button" class="hm-action-btn" title="Delete transaction" onclick="deleteAccountTx(\'' + escapeJs(x.id) + '\')">🗑</button></td>' +
+                '</tr>';
+            }).join("");
+        }
+    }
+
+    var viewAllBtn = document.getElementById("haViewAllBtn");
+    if (viewAllBtn) {
+        if (tableRows.length <= 6) {
+            viewAllBtn.textContent = "Showing all " + tableRows.length + " transactions";
+        } else {
+            viewAllBtn.textContent = haState.showAllTx
+                ? "Show Recent Transactions ↑"
+                : "View All Transactions (" + tableRows.length + ") →";
+        }
+    }
+
+    // Account Summary (right card)
+    var members = Array.isArray(state.members) ? state.members : [];
+    var rate = typeof computeMealRate === "function" ? computeMealRate() : 0;
+    var cleared = 0;
+    var due = 0;
+    members.forEach(function (name) {
+        var mMeals = typeof totalMealsForMember === "function" ? totalMealsForMember(name) : 0;
+        var mDep = enrichedAll.filter(function (x) { return x.type === "income" && x.member === name; })
+            .reduce(function (s, x) { return s + x.amount; }, 0);
+        if (mDep - (mMeals * rate) >= 0) cleared += 1;
+        else due += 1;
+    });
+
+    setT("haSumMembers", members.length);
+    setT("haSumCleared", cleared);
+    setT("haSumDue", due);
+    setT("haSumAllDep", formatBDT(allDep));
+    setT("haSumAllExp", formatBDT(allExp));
+    setT("haOverallBalance", formatBDT(overallBal));
+}
+
+function handleAccountPeriodChange(val) {
+    haState.period = val || "all";
+    renderAccountsView();
+}
+
+function handleAccountTxTypeFilter(val) {
+    haState.typeFilter = val || "all";
+    renderAccountsView();
+}
+
+function toggleAccountFilterMenu(event) {
+    if (event) event.stopPropagation();
+    var pop = document.getElementById("haFilterPopover");
+    if (pop) pop.classList.toggle("hidden");
+}
+
+function handleAccountFilterChange() {
+    var mEl = document.getElementById("haMemberFilter");
+    var cEl = document.getElementById("haCategoryFilter");
+    var sEl = document.getElementById("haSearchInput");
+    haState.memberFilter = mEl ? mEl.value : "";
+    haState.categoryFilter = cEl ? cEl.value : "";
+    haState.search = sEl ? sEl.value.trim() : "";
+    renderAccountsView();
+}
+
+function resetAccountFilters() {
+    haState.period = "all";
+    haState.typeFilter = "all";
+    haState.memberFilter = "";
+    haState.categoryFilter = "";
+    haState.search = "";
+    var pSel = document.getElementById("haPeriodSelect");
+    var tSel = document.getElementById("haTxTypeFilter");
+    var mSel = document.getElementById("haMemberFilter");
+    var cSel = document.getElementById("haCategoryFilter");
+    var sInp = document.getElementById("haSearchInput");
+    if (pSel) pSel.value = "all";
+    if (tSel) tSel.value = "all";
+    if (mSel) mSel.value = "";
+    if (cSel) cSel.value = "";
+    if (sInp) sInp.value = "";
+    var pop = document.getElementById("haFilterPopover");
+    if (pop) pop.classList.add("hidden");
+    renderAccountsView();
+}
+
+function toggleShowAllTransactions() {
+    haState.showAllTx = !haState.showAllTx;
+    renderAccountsView();
+}
+
+function openAccountTxModal(type) {
+    var modal = document.getElementById("accountTxModal");
+    if (!modal) return;
+
+    var memSel = document.getElementById("txMemberSelect");
+    if (memSel) {
+        var mems = Array.isArray(state.members) ? state.members : [];
+        var defaultMem = (state.user && state.user.name) || mems[0] || "";
+        memSel.innerHTML = mems.map(function (m) {
+            return '<option value="' + escapeHtml(m) + '"' + (m === defaultMem ? " selected" : "") + '>' + escapeHtml(m) + '</option>';
+        }).join("");
+    }
+
+    var dateEl = document.getElementById("txDateInput");
+    if (dateEl) dateEl.value = todayKey();
+    var descEl = document.getElementById("txDescInput");
+    if (descEl) descEl.value = "";
+    var amtEl = document.getElementById("txAmountInput");
+    if (amtEl) amtEl.value = "";
+
+    setAccountTxModalType(type === "expense" ? "expense" : "income");
+    modal.classList.remove("hidden");
+}
+
+function closeAccountTxModal() {
+    var modal = document.getElementById("accountTxModal");
+    if (modal) modal.classList.add("hidden");
+}
+
+function setAccountTxModalType(type) {
+    haState.modalType = type === "expense" ? "expense" : "income";
+    var isInc = haState.modalType === "income";
+
+    var titleEl = document.getElementById("txModalTitle");
+    var incBtn = document.getElementById("txTypeIncomeBtn");
+    var expBtn = document.getElementById("txTypeExpenseBtn");
+    var memLbl = document.getElementById("txMemberLabel");
+    var saveBtn = document.getElementById("txSaveBtn");
+    var catSel = document.getElementById("txCategorySelect");
+    var descEl = document.getElementById("txDescInput");
+
+    if (titleEl) titleEl.textContent = isInc ? "Add Deposit (জমা যোগ করুন)" : "Add Expense (খরচ যোগ করুন)";
+    if (incBtn) incBtn.classList.toggle("active", isInc);
+    if (expBtn) expBtn.classList.toggle("active", !isInc);
+    if (memLbl) memLbl.textContent = isInc ? "Member (কে জমা দিল)" : "Paid By (কে খরচ করল)";
+    if (saveBtn) {
+        saveBtn.textContent = isInc ? "Save Deposit" : "Save Expense";
+        saveBtn.style.background = isInc ? "#16a34a" : "#ef4444";
+    }
+    if (descEl) {
+        descEl.placeholder = isInc ? "যেমন: May মাসের জমা" : "যেমন: সবজি, ডাল, তেল";
+    }
+    if (catSel) {
+        var cats = isInc
+            ? ["Monthly Deposit", "Advance", "Other"]
+            : ["Bazar", "Meat", "Gas", "Utility", "Other"];
+        catSel.innerHTML = cats.map(function (c) {
+            return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+        }).join("");
+    }
+}
+
+function saveAccountTx() {
+    var amount = Number((document.getElementById("txAmountInput") || {}).value);
+    var desc = String((document.getElementById("txDescInput") || {}).value || "").trim();
+    var member = String((document.getElementById("txMemberSelect") || {}).value || "").trim();
+    var category = String((document.getElementById("txCategorySelect") || {}).value || "").trim();
+    var date = String((document.getElementById("txDateInput") || {}).value || todayKey());
+
+    if (!amount || amount <= 0) {
+        alert("সঠিক টাকার পরিমাণ লিখুন।");
+        return;
+    }
+    if (!desc) {
+        desc = haState.modalType === "income" ? (category || "জমা") : (category || "খরচ");
+    }
+
+    if (!Array.isArray(state.entries)) state.entries = [];
+    state.entries.push({
+        id: "tx_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        type: haState.modalType,
+        category: category || (haState.modalType === "income" ? "Monthly Deposit" : "Bazar"),
+        member: member || (state.user && state.user.name) || "",
+        amount: amount,
+        text: desc,
+        desc: desc,
+        date: date,
+        ts: Date.now()
+    });
+
+    if (typeof log === "function") {
+        log((haState.modalType === "income" ? "Deposit: " : "Expense: ") + desc + " (৳" + amount + ")");
+    }
+    save();
+    closeAccountTxModal();
+    renderAll();
+}
+
+function deleteAccountTx(txId) {
+    if (!txId) return;
+    if (!confirm("Delete this transaction?")) return;
+    state.entries = (state.entries || []).filter(function (e, idx) {
+        var id = e.id || ("row_" + idx);
+        return id !== txId;
+    });
+    if (typeof log === "function") log("Deleted transaction " + txId);
+    save();
+    renderAll();
+}
+
+document.addEventListener("click", function (event) {
+    if (!event.target.closest(".ha-filter-wrap")) {
+        var pop = document.getElementById("haFilterPopover");
+        if (pop) pop.classList.add("hidden");
+    }
+});
+
+// Hook renderAccounts so Accounts view always stays live
+var _originalRenderAccountsV10 = typeof renderAccounts === "function" ? renderAccounts : null;
+if (_originalRenderAccountsV10) {
+    renderAccounts = function () {
+        var res = _originalRenderAccountsV10.apply(this, arguments);
+        try {
+            renderAccountsView();
+        } catch (err) {
+            console.error("Accounts view render error:", err);
+        }
         return res;
     };
 }

@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=10">
 </head>
 
 <body>
@@ -213,11 +213,11 @@
                         </button>
                     </li>
                     <li>
-                        <button type="button" onclick="tab('meals', this)">
+                        <button type="button" onclick="openProfileFromNavigation(this)">
                             <span class="hb-nav-icon" aria-hidden="true">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 01-16 0z"/><path d="M9 7c0-1.5 1-2 1-3M14 7c0-1.5 1-2 1-3"/><path d="M2 15h20"/></svg>
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
                             </span>
-                            <span class="sidebar-nav-label">Today's Meals</span>
+                            <span class="sidebar-nav-label">My Profile</span>
                         </button>
                     </li>
                     <li>
@@ -237,27 +237,23 @@
                         </button>
                     </li>
                     <li>
-                        <button type="button" onclick="openDepositsShortcut(this)">
-                            <span class="hb-nav-icon" aria-hidden="true">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5L12 16l3.5-3.5"/></svg>
-                            </span>
-                            <span class="sidebar-nav-label">Deposits</span>
-                        </button>
-                    </li>
-                    <li>
-                        <button type="button" onclick="openExpensesShortcut(this)">
-                            <span class="hb-nav-icon" aria-hidden="true">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H9M17 7v8"/></svg>
-                            </span>
-                            <span class="sidebar-nav-label">Expenses</span>
-                        </button>
-                    </li>
-                    <li>
                         <button type="button" onclick="tab('bazaarPage', this)">
                             <span class="hb-nav-icon" aria-hidden="true">
                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 016 0"/></svg>
                             </span>
                             <span class="sidebar-nav-label">Bazar / Market</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" id="sidebarManagerLockBtn" onclick="setActiveSidebarItem(this); openManagerPanel()">
+                            <span class="hb-nav-icon sidebar-nav-icon" aria-hidden="true">🔐</span>
+                            <span class="sidebar-nav-label">Manager Panel</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" onclick="tab('settingsPage', this)">
+                            <span class="hb-nav-icon" aria-hidden="true">⚙️</span>
+                            <span class="sidebar-nav-label">Settings</span>
                         </button>
                     </li>
                 </ul>
@@ -278,7 +274,6 @@
                 <div class="hidden" aria-hidden="true">
                     <div id="sidebarAvatar">K</div>
                     <div id="sidebarUserName">Kamrul Hassan</div>
-                    <button type="button" id="sidebarManagerLockBtn" onclick="openManagerPanel()"><span class="sidebar-nav-icon">🔒</span><span class="sidebar-nav-label">Manager</span></button>
                     <span id="sidebarPhonePill"><span class="sidebar-pill-text"></span></span>
                     <span id="sidebarGmailPill"><span class="sidebar-pill-text"></span></span>
                     <span id="sidebarBirthdayPill"><span class="sidebar-pill-text"></span></span>
@@ -292,45 +287,38 @@
                 <header class="hb-topbar">
                     <div class="hb-topbar-left">
                         <button id="mobileMenuBtn" class="mobile-menu-btn hb-mobile-menu-btn" type="button" onclick="toggleMobileDrawer()" aria-label="Open menu">☰</button>
-                        <div>
+                        <div id="dashboardTopbarHeading">
                             <h1 class="hb-greeting">Assalamu Alaikum, <span id="homeWelcomeName">User</span> <span class="wave">👋</span></h1>
                             <div class="hb-date" id="hbHeaderDate">Loading date...</div>
+                        </div>
+                        <div id="profileTopbarHeading" class="hidden">
+                            <h1 class="hb-greeting">My Profile</h1>
+                            <div class="hb-date">Manage your profile information</div>
+                        </div>
+                        <div id="settingsTopbarHeading" class="hidden">
+                            <h1 class="hb-greeting">Settings</h1>
+                            <div class="hb-date">Manage your account and application settings</div>
+                        </div>
+                        <div id="managerTopbarHeading" class="hidden">
+                            <h1 class="hb-greeting">Manager Panel <span class="hb-manager-title-icon">♢</span></h1>
+                            <div class="hb-date">Manager controls are protected by a PIN.</div>
                         </div>
                     </div>
 
                     <div class="hb-topbar-right">
+                        <div id="managerTopbarActions" class="hb-manager-topbar-actions hidden">
+                            <button id="managerLockState" class="manager-lock-btn" type="button" onclick="toggleManagerLock()">🔒 Locked</button>
+                            <button type="button" class="hb-manager-close-btn" onclick="closeManagerPanel()" aria-label="Close Manager Panel" title="Close">✕</button>
+                        </div>
                         <button type="button" class="hb-bell-btn" onclick="openNotice()" aria-label="Notifications" title="Notifications">
                             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
                             <span class="hb-bell-badge" id="hbNoticeBadge">0</span>
                         </button>
 
                         <div class="hb-user-menu-wrap">
-                            <button type="button" class="hb-user-btn" onclick="toggleUserDropdown(event)" aria-label="User menu">
+                            <button type="button" class="hb-user-btn hb-user-avatar-btn" onclick="openProfileFromNavigation()" aria-label="My Profile" title="My Profile">
                                 <div class="hb-user-avatar" id="hbTopAvatar">K</div>
-                                <div class="hb-user-info">
-                                    <span class="hb-user-name" id="hbTopUserName">User</span>
-                                    <span class="hb-user-role" id="hbTopUserRole">Member</span>
-                                </div>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                             </button>
-
-                            <div id="hbUserDropdown" class="hb-user-dropdown hidden">
-                                <div class="hb-dd-mess-info">
-                                    <div class="hb-dd-mess-label">MESS CODE</div>
-                                    <div class="hb-dd-mess-row">
-                                        <strong id="hbDropdownMessCode">-</strong>
-                                        <button type="button" onclick="copyMessCode(); closeUserDropdown();">Copy</button>
-                                    </div>
-                                </div>
-                                <button type="button" onclick="openProfile(); closeUserDropdown();">👤 My Profile &amp; Photo</button>
-                                <button type="button" onclick="openManagerPanel(); closeUserDropdown();">🔐 Manager Panel</button>
-                                <button type="button" onclick="openHistoryInsideProfile(); closeUserDropdown();">🕐 History</button>
-                                <button type="button" onclick="openSettingsInsideProfile(); closeUserDropdown();">⚙️ Settings</button>
-                                <button type="button" onclick="downloadPdfReport(); closeUserDropdown();">📁 Download PDF Report</button>
-                                <button type="button" onclick="toggleTheme(); closeUserDropdown();"><span id="sidebarThemeIcon">🌙</span> <span id="sidebarThemeLabel">Dark Mode</span></button>
-                                <hr class="hb-dd-divider">
-                                <button type="button" class="hb-dd-logout" onclick="logout()">⏻ Logout</button>
-                            </div>
                         </div>
                     </div>
                 </header>
@@ -342,10 +330,246 @@
                         <button type="button" class="btn btn-light" style="width:auto;margin:0;padding:5px 12px;font-size:12px;border-radius:8px;cursor:pointer;background:#fff;border:1px solid #a7f3d0;color:#065f46;font-weight:700" onclick="exitDemoMode()">Exit Demo ✕</button>
                     </div>
 
+            <section id="myProfilePage" class="page">
+                <div class="hb-profile-layout">
+                    <div class="hb-profile-primary">
+                        <section class="hb-card hb-profile-identity">
+                            <div class="hb-profile-identity-main">
+                                <div class="hb-profile-avatar-wrap">
+                                    <div class="hb-profile-avatar" id="profilePageAvatar">?</div>
+                                    <button type="button" class="hb-profile-avatar-edit" onclick="openProfile()" aria-label="Edit profile photo">📷</button>
+                                </div>
+                                <div class="hb-profile-greeting">
+                                    <div class="hb-profile-welcome">Assalamu Alaikum</div>
+                                    <h2><span id="profilePageName">Member</span> <span class="hb-profile-wave">👋</span></h2>
+                                    <span class="hb-profile-role" id="profilePageRole">Member</span>
+                                    <div class="hb-profile-joined">Joined: <span id="profilePageJoined">Not added</span></div>
+                                </div>
+                                <button type="button" class="hb-profile-edit-btn" onclick="openSettingsInsideProfile()">✎ <span>Edit Profile</span></button>
+                            </div>
+                            <div class="hb-profile-contact-strip">
+                                <div class="hb-profile-contact">
+                                    <span class="hb-profile-contact-icon">✉</span>
+                                    <div><strong id="profilePageEmail">Not added</strong><small>Email</small></div>
+                                </div>
+                                <div class="hb-profile-contact">
+                                    <span class="hb-profile-contact-icon">☎</span>
+                                    <div><strong id="profilePagePhone">Not added</strong><small>Phone</small></div>
+                                </div>
+                                <div class="hb-profile-contact">
+                                    <span class="hb-profile-contact-icon">▦</span>
+                                    <div><strong id="profilePageMemberSince">Not added</strong><small>Member Since</small></div>
+                                </div>
+                                <div class="hb-profile-contact">
+                                    <span class="hb-profile-contact-icon">♙</span>
+                                    <div><strong id="profilePageContactRole">Member</strong><small>Role</small></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="hb-card hb-profile-personal">
+                            <div class="hb-profile-card-heading">
+                                <span class="hb-profile-heading-icon">♟</span>
+                                <h2>Personal Information</h2>
+                            </div>
+                            <div class="hb-profile-info-list">
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">♙</span><strong>Full Name</strong><span id="profilePageFullName">Not added</span></div>
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">♙</span><strong>Username</strong><span id="profilePageUsername">Not added</span></div>
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">▦</span><strong>Date of Birth</strong><span id="profilePageBirthday">Not added</span></div>
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">▣</span><strong>Profession</strong><span id="profilePageProfession">Not added</span></div>
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">▣</span><strong>Room Number</strong><span id="profilePageRoom">Not added</span></div>
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">⌂</span><strong>Home Address</strong><span id="profilePageAddress">Not added</span></div>
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">♧</span><strong>Blood Group</strong><span id="profilePageBloodGroup">Not added</span></div>
+                                <div class="hb-profile-info-row"><span class="hb-profile-info-icon">☎</span><strong>Emergency Contact</strong><span id="profilePageEmergency">Not added</span></div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="hb-card hb-profile-summary-card">
+                        <div class="hb-profile-card-heading">
+                            <span class="hb-profile-heading-icon">▣</span>
+                            <h2>Account Summary</h2>
+                        </div>
+                        <div class="hb-profile-summary-grid">
+                            <div class="hb-profile-stat hb-profile-stat-paid">
+                                <span class="hb-profile-stat-icon">⇥</span>
+                                <div><small>Total Paid</small><strong id="profilePagePaid">৳ 0</strong><p>Total amount you have paid</p></div>
+                            </div>
+                            <div class="hb-profile-stat hb-profile-stat-balance">
+                                <span class="hb-profile-stat-icon">↓</span>
+                                <div><small>Balance</small><strong id="profilePageBalance">৳ 0</strong><p>Your current balance</p></div>
+                            </div>
+                            <div class="hb-profile-stat hb-profile-stat-meals">
+                                <span class="hb-profile-stat-icon">♨</span>
+                                <div><small>Total Meals Taken</small><strong id="profilePageMeals">0</strong><p>Total meals you have taken</p></div>
+                            </div>
+                            <div class="hb-profile-stat hb-profile-stat-since">
+                                <span class="hb-profile-stat-icon">▦</span>
+                                <div><small>Member Since</small><strong id="profilePageSummarySince">Not added</strong><p>Your membership start date</p></div>
+                            </div>
+                        </div>
+                        <button type="button" class="hb-profile-download" onclick="downloadPdfReport()">
+                            <span class="hb-profile-download-icon">▤</span>
+                            <span><strong>Download PDF Report</strong><small>Download your account summary report</small></span>
+                            <span class="hb-profile-download-arrow">›</span>
+                        </button>
+                    </aside>
+                </div>
+            </section>
+
+            <section id="settingsPage" class="page">
+                <div class="hb-settings-page">
+                    <section class="hb-card hb-settings-profile">
+                        <div class="hb-settings-section-heading">
+                            <span class="hb-settings-heading-icon">♙</span>
+                            <div>
+                                <h2>Profile Settings</h2>
+                                <p>Update your personal information and contact details.</p>
+                            </div>
+                            <button type="button" class="hb-settings-outline-btn" onclick="openProfile()">✎ <span>Edit Profile</span></button>
+                        </div>
+                        <div class="hb-settings-profile-grid">
+                            <div class="hb-settings-profile-field"><span>♙</span><div><small>Full Name</small><strong id="settingsProfileName">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>♙</span><div><small>Username</small><strong id="settingsProfileUsername">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>✉</span><div><small>Email</small><strong id="settingsProfileEmail">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>☎</span><div><small>Phone</small><strong id="settingsProfilePhone">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>▣</span><div><small>Profession</small><strong id="settingsProfileProfession">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>▣</span><div><small>Room Number</small><strong id="settingsProfileRoom">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>⌂</span><div><small>Home Address</small><strong id="settingsProfileAddress">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>♧</span><div><small>Blood Group</small><strong id="settingsProfileBloodGroup">Not added</strong></div></div>
+                            <div class="hb-settings-profile-field"><span>☎</span><div><small>Emergency Contact</small><strong id="settingsProfileEmergency">Not added</strong></div></div>
+                        </div>
+                    </section>
+
+                    <div class="hb-settings-grid">
+                        <section class="hb-card hb-settings-card">
+                            <div class="hb-settings-section-heading">
+                                <span class="hb-settings-heading-icon">⛨</span>
+                                <div><h2>Account Settings</h2><p>Manage your account preferences.</p></div>
+                            </div>
+                            <div class="hb-settings-rows">
+                                <div class="hb-settings-row">
+                                    <div><strong>Language</strong><small>Choose the app language</small></div>
+                                    <button id="settingsLanguageValue" class="hb-settings-value-btn" type="button" onclick="toggleLanguage()">English <span>⌄</span></button>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Currency</strong><small>Used for account totals</small></div>
+                                    <span class="hb-settings-value">BDT (৳)</span>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Date Format</strong><small>Dates shown in the app</small></div>
+                                    <span class="hb-settings-value">DD MMM YYYY</span>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Time Format</strong><small>Meal schedule display</small></div>
+                                    <span class="hb-settings-value">12 Hour (AM/PM)</span>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>User Privacy</strong><small>Who can view your profile information</small></div>
+                                    <select id="privacySelect" class="privacy-select hb-settings-select" onchange="savePrivacySetting(this.value)">
+                                        <option value="private">Private</option>
+                                        <option value="members">Members Only</option>
+                                        <option value="public">Public</option>
+                                    </select>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Appearance</strong><small>Light or dark theme</small></div>
+                                    <button id="settingsThemeToggle" class="hb-settings-value-btn" type="button" onclick="toggleTheme()">🌙 Dark Mode</button>
+                                </div>
+                            </div>
+                            <p class="hb-settings-hint">Preference changes are saved automatically.</p>
+                        </section>
+
+                        <section class="hb-card hb-settings-card">
+                            <div class="hb-settings-section-heading">
+                                <span class="hb-settings-heading-icon">♧</span>
+                                <div><h2>Notification Settings</h2><p>View the updates available in your mess.</p></div>
+                            </div>
+                            <div class="hb-settings-rows">
+                                <div class="hb-settings-row">
+                                    <div><strong>In-app Notices</strong><small>Manager announcements and updates</small></div>
+                                    <span id="settingsNoticeCount" class="hb-settings-status">0 notices</span>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Email Alerts</strong><small>Email notifications are not configured</small></div>
+                                    <span class="hb-settings-status hb-settings-status-muted">Not configured</span>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Meal Reminders</strong><small>Meal reminders are not configured</small></div>
+                                    <span class="hb-settings-status hb-settings-status-muted">Not configured</span>
+                                </div>
+                            </div>
+                            <button type="button" class="hb-settings-primary-btn" onclick="openNotice()">Open Notifications</button>
+                        </section>
+
+                        <section class="hb-card hb-settings-card">
+                            <div class="hb-settings-section-heading">
+                                <span class="hb-settings-heading-icon">♨</span>
+                                <div><h2>Meal Settings</h2><p>Manage your meal preferences.</p></div>
+                            </div>
+                            <div class="hb-settings-rows">
+                                <div class="hb-settings-row">
+                                    <div><strong>Personal Meal Status</strong><small>Choose meals for each day</small></div>
+                                    <button type="button" class="hb-settings-value-btn" onclick="tab('home')">Dashboard <span>›</span></button>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Guest Meal Count</strong><small>Set guest meals on the dashboard</small></div>
+                                    <button type="button" class="hb-settings-value-btn" onclick="tab('home')">Dashboard <span>›</span></button>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Current Meal Rate</strong><small>Calculated from current mess accounts</small></div>
+                                    <strong id="settingsMealRate" class="hb-settings-value">৳ 0</strong>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="hb-card hb-settings-card">
+                            <div class="hb-settings-section-heading">
+                                <span class="hb-settings-heading-icon">⛨</span>
+                                <div><h2>Security</h2><p>Manage your password and sign-in security.</p></div>
+                            </div>
+                            <div class="hb-settings-rows">
+                                <div class="hb-settings-row">
+                                    <div><strong>Password</strong><small>Send a password reset link to your email</small></div>
+                                    <button type="button" class="hb-settings-outline-btn" onclick="forgotPasswordFromSettings()">Reset</button>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Two-Factor Authentication</strong><small>Additional sign-in verification</small></div>
+                                    <span class="hb-settings-status hb-settings-status-muted">Not available</span>
+                                </div>
+                                <div class="hb-settings-row">
+                                    <div><strong>Active Session</strong><small>Current signed-in browser</small></div>
+                                    <span class="hb-settings-status">This browser</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <section class="hb-card hb-settings-about">
+                        <div class="hb-settings-section-heading">
+                            <span class="hb-settings-heading-icon">ⓘ</span>
+                            <div><h2>About</h2><p>Application information and data details.</p></div>
+                        </div>
+                        <div class="hb-settings-about-grid">
+                            <div><small>Application</small><strong>Hisab Mess Management</strong></div>
+                            <div><small>Build</small><strong>Prototype</strong></div>
+                            <div><small>Data Storage</small><strong>This browser</strong></div>
+                        </div>
+                    </section>
+
+                    <div class="hidden" aria-hidden="true">
+                        <div id="settingEditorName" class="setting-editor"></div>
+                        <div id="settingEditorPhone" class="setting-editor"></div>
+                        <div id="settingEditorBirthday" class="setting-editor"></div>
+                        <div id="settingEditorEmail" class="setting-editor"></div>
+                    </div>
+                </div>
+            </section>
+
             <section id="home" class="page active">
                 <div class="hb-dashboard">
 
-                    <!-- ROW 1: 4 KPI STAT CARDS -->
+                    <!-- ROW 1: DASHBOARD KPI CARDS -->
                     <div class="hb-kpi-grid">
                         <div class="hb-kpi-card" onclick="tab('membersPage')" role="button" tabindex="0">
                             <div class="hb-kpi-icon hb-icon-green" aria-hidden="true">
@@ -375,7 +599,21 @@
                             </div>
                         </div>
 
-                        <div class="hb-kpi-card" onclick="tab('accounts')" role="button" tabindex="0">
+                        <div class="hb-kpi-card hb-mess-code-card">
+                            <div class="hb-kpi-icon hb-icon-emerald" aria-hidden="true">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h2v2H8zM14 8h2M8 14v2M14 13h2v3h-3M11 11h2v2h-2z"/></svg>
+                            </div>
+                            <div class="hb-kpi-body">
+                                <div class="hb-kpi-label">Mess Code</div>
+                                <div class="hb-kpi-value hb-mess-code-value" id="hbDashboardMessCode">-</div>
+                                <div class="hb-kpi-meta">
+                                    <span>Share with members</span>
+                                    <button type="button" class="hb-mess-code-copy" onclick="copyMessCode()">Copy</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hb-kpi-card hidden" onclick="tab('accounts')" role="button" tabindex="0">
                             <div class="hb-kpi-icon hb-icon-purple" aria-hidden="true">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/><circle cx="16" cy="12" r="1.5"/></svg>
                             </div>
@@ -389,7 +627,7 @@
                             </div>
                         </div>
 
-                        <div class="hb-kpi-card" onclick="tab('accounts')" role="button" tabindex="0">
+                        <div class="hb-kpi-card hidden" onclick="tab('accounts')" role="button" tabindex="0">
                             <div class="hb-kpi-icon hb-icon-red" aria-hidden="true">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H9M17 7v8"/></svg>
                             </div>
@@ -470,7 +708,7 @@
                         </div>
                     </div>
 
-                    <!-- ROW 3: MEMBERS' TODAY MEAL STATUS & QUICK ACTIONS -->
+                    <!-- ROW 3: MEMBERS' TODAY MEAL STATUS & MEAL CONTROLS -->
                     <div class="hb-mid-grid">
                         <!-- Left: Members Today Table -->
                         <div class="hb-card hb-members-card">
@@ -492,8 +730,8 @@
                                             <th>Breakfast</th>
                                             <th>Lunch</th>
                                             <th>Dinner</th>
+                                            <th>Guest Meal</th>
                                             <th>মোট খাবার</th>
-                                            <th>Balance</th>
                                         </tr>
                                     </thead>
                                     <tbody id="dashMembersTableBody">
@@ -503,15 +741,23 @@
                             </div>
                         </div>
 
-                        <!-- Right: Quick Actions (2x3 grid) -->
-                        <div class="hb-card hb-quick-card">
+                        <!-- Right: Guest meal controls -->
+                        <div class="hb-card hb-dashboard-meal-card hidden">
                             <div class="hb-card-head">
                                 <div class="hb-card-title">
-                                    <span>দ্রুত কাজ করুন</span>
+                                    <span>Guest Meal</span>
                                 </div>
                             </div>
 
-                            <div class="hb-quick-grid">
+                            <div class="hb-dashboard-meal-section">
+                                <div class="hb-dashboard-meal-section-head">
+                                    <strong>অতিথির সংখ্যা</strong>
+                                    <small>বেলা নির্বাচন করে সংখ্যা দিন</small>
+                                </div>
+                                <div id="legacyDashGuestMealOptions" class="hb-dashboard-guest-options"></div>
+                            </div>
+
+                            <div class="hb-quick-grid hidden">
                                 <button type="button" class="hb-quick-tile" onclick="quickSetAllTodayMeals(1)">
                                     <span class="hb-qt-icon hb-qt-green" aria-hidden="true">
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
@@ -524,13 +770,13 @@
                                     </span>
                                     <span class="hb-qt-label">Meal OFF</span>
                                 </button>
-                                <button type="button" class="hb-quick-tile" onclick="openPaymentModal()">
+                                <button type="button" class="hb-quick-tile hidden" onclick="openPaymentModal()">
                                     <span class="hb-qt-icon hb-qt-emerald" aria-hidden="true">
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 010-4h14v4"/><path d="M3 5v14a2 2 0 002 2h16v-5"/><path d="M18 12a2 2 0 000 4h4v-4h-4z"/></svg>
                                     </span>
                                     <span class="hb-qt-label">Add Deposit</span>
                                 </button>
-                                <button type="button" class="hb-quick-tile" onclick="openExpensesShortcut()">
+                                <button type="button" class="hb-quick-tile hidden" onclick="openExpensesShortcut()">
                                     <span class="hb-qt-icon hb-qt-red" aria-hidden="true">
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
                                     </span>
@@ -553,7 +799,7 @@
                     </div>
 
                     <!-- ROW 4: 4 MONTHLY SUMMARY CARDS -->
-                    <div class="hb-bottom-stats-grid">
+                    <div class="hb-bottom-stats-grid hidden">
                         <div class="hb-bstat-card">
                             <div class="hb-kpi-icon hb-icon-green" aria-hidden="true">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/></svg>
@@ -864,90 +1110,259 @@
                 </div>
             </section>
 
+            <!-- REDESIGNED ACCOUNTS PAGE (Includes Deposits & Expenses) -->
             <section id="accounts" class="page">
-                <div class="home-layout">
-                    <div class="home-content">
+                <div class="ha-page">
 
-                        <!-- FEATURE 3: LOW BALANCE WARNING -->
-                        <div id="lowBalanceAlert" class="low-balance-alert hidden">
-                            ⚠️ <strong>সতর্কতা:</strong> আপনার ব্যালেন্স শেষ হয়ে গেছে! দ্রুত টাকা জমা দিন।
-                            <button class="low-bal-pay-btn" onclick="openPaymentModal()">💳 টাকা জমা দিন</button>
-                        </div>
+                    <!-- Low Balance Warning -->
+                    <div id="lowBalanceAlert" class="low-balance-alert hidden">
+                        ⚠️ <strong>সতর্কতা:</strong> আপনার ব্যালেন্স শেষ হয়ে গেছে! দ্রুত টাকা জমা দিন।
+                        <button class="low-bal-pay-btn" onclick="openPaymentModal()">💳 টাকা জমা দিন</button>
+                    </div>
 
-                        <div class="home-cards-row">
-
-                            <div class="mess-info-card">
-                                <div class="mess-info-blob"></div>
-                                <div class="mess-info-title">ACCOUNTS</div>
-                                <div class="mess-info-manager">
-                                    <div class="home-welcome-avatar" id="accountsAvatar">A</div>
-                                    <div class="mess-info-manager-text">
-                                        <span class="mess-info-label">OVERALL SUMMARY</span>
-                                        <strong id="messAccountSummary">Income &amp; Expense</strong>
-                                    </div>
+                    <!-- Header Row -->
+                    <div class="ha-header">
+                        <div class="ha-header-left">
+                            <button type="button" class="mobile-menu-btn hb-mobile-menu-btn" onclick="toggleMobileDrawer()" aria-label="Open menu">☰</button>
+                            <div>
+                                <h1 class="ha-title">Accounts</h1>
+                                <div class="hm-breadcrumb">
+                                    <button type="button" class="hm-crumb-link" onclick="tab('home')">Home</button>
+                                    <span class="hm-crumb-sep">&gt;</span>
+                                    <span>Accounts</span>
                                 </div>
-                            </div>
-
-                            <div class="home-mini-card">
-                                <div class="home-icon-box home-icon-purple">💰</div>
-                                <div class="home-card-text">
-                                    <span class="mess-info-label">Income</span>
-                                    <strong class="income" id="income">৳0</strong>
-                                </div>
-                            </div>
-
-                            <div class="home-mini-card">
-                                <div class="home-icon-box home-icon-yellow">🧾</div>
-                                <div class="home-card-text">
-                                    <span class="mess-info-label">Expense</span>
-                                    <strong class="expense" id="expense">৳0</strong>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <div class="home-stats-row" style="margin-top:14px">
-                            <div class="home-stat-box home-stat-teal">
-                                <div class="home-stat-icon">⚖️</div>
-                                <div class="home-stat-text">
-                                    <div class="home-stat-label">Balance</div>
-                                    <div class="home-stat-value balance" id="balance">৳0</div>
-                                    <div class="home-stat-sub">Total Balance</div>
-                                </div>
-                                <button class="home-stat-trend" type="button" aria-label="Trend">↗</button>
-                            </div>
-
-                            <div class="home-stat-box home-stat-purple">
-                                <div class="home-stat-icon">📄</div>
-                                <div class="home-stat-text">
-                                    <div class="home-stat-label">Entries</div>
-                                    <div class="home-stat-value" id="entriesCount">0</div>
-                                    <div class="home-stat-sub">Total Entries</div>
-                                </div>
-                                <button class="home-stat-trend" type="button" aria-label="Trend">↗</button>
                             </div>
                         </div>
 
-                        <div class="card" style="margin-top:15px">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-                                <h2 style="font-size:17px;margin:0">📊 হিসাব বিশ্লেষণ ও চার্ট (Analytics)</h2>
-                                <div style="display:flex;gap:8px">
-                                    <button class="btn btn-light" style="width:auto;margin:0;padding:6px 14px;font-size:13px;border-radius:10px;cursor:pointer" onclick="exportToCsv()">📥 Export CSV</button>
-                                    <button class="btn btn-light" style="width:auto;margin:0;padding:6px 14px;font-size:13px;border-radius:10px;cursor:pointer" onclick="window.print()">🖨️ Print Report</button>
-                                    <button class="btn btn-light" style="width:auto;margin:0;padding:6px 14px;font-size:13px;border-radius:10px;cursor:pointer;background:#e0ffe0;border-color:#22c55e;color:#166534" onclick="openPaymentModal()">💳 টাকা জমা দিন</button>
+                        <div class="ha-header-actions">
+                            <div class="ha-date-select-wrap">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <select id="haPeriodSelect" onchange="handleAccountPeriodChange(this.value)" aria-label="Date range">
+                                    <option value="month">This Month</option>
+                                    <option value="7d">Last 7 Days</option>
+                                    <option value="30d">Last 30 Days</option>
+                                    <option value="all" selected>All Time</option>
+                                </select>
+                            </div>
+
+                            <div class="ha-filter-wrap">
+                                <button type="button" class="hm-btn-filter" onclick="toggleAccountFilterMenu(event)">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    <span>Filters</span>
+                                </button>
+                                <div id="haFilterPopover" class="hm-filter-popover hidden">
+                                    <div class="hm-fp-title">Member</div>
+                                    <select id="haMemberFilter" onchange="handleAccountFilterChange()">
+                                        <option value="">All Members</option>
+                                    </select>
+                                    <div class="hm-fp-title" style="margin-top:10px">Category</div>
+                                    <select id="haCategoryFilter" onchange="handleAccountFilterChange()">
+                                        <option value="">All Categories</option>
+                                        <option value="Monthly Deposit">Monthly Deposit</option>
+                                        <option value="Advance">Advance</option>
+                                        <option value="Bazar">Bazar</option>
+                                        <option value="Meat">Meat</option>
+                                        <option value="Gas">Gas</option>
+                                        <option value="Utility">Utility</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <div class="hm-fp-title" style="margin-top:10px">Search Description</div>
+                                    <input id="haSearchInput" type="text" placeholder="Search..." oninput="handleAccountFilterChange()" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--hb-border);font-size:12.5px;margin:0">
+                                    <button type="button" class="hm-fp-reset" onclick="resetAccountFilters()">Reset Filters</button>
                                 </div>
                             </div>
-                            <div style="position:relative;height:220px;max-width:100%;display:flex;justify-content:center;align-items:center">
+
+                            <button type="button" class="hm-btn-add" onclick="exportToCsv()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Export</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 KPI Cards Row -->
+                    <div class="ha-kpi-grid">
+                        <div class="ha-kpi-card">
+                            <div class="ha-kpi-icon ha-icon-green" aria-hidden="true">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                            </div>
+                            <div class="ha-kpi-body">
+                                <div class="ha-kpi-label">Total Deposits</div>
+                                <div class="ha-kpi-value" id="haKpiDeposits">৳ 0</div>
+                                <div class="ha-kpi-meta">
+                                    <span>This Period</span>
+                                    <span class="hb-trend hb-trend-up" id="haDepositPct">↑ 0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ha-kpi-card">
+                            <div class="ha-kpi-icon ha-icon-red" aria-hidden="true">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                            </div>
+                            <div class="ha-kpi-body">
+                                <div class="ha-kpi-label">Total Expenses</div>
+                                <div class="ha-kpi-value" id="haKpiExpenses">৳ 0</div>
+                                <div class="ha-kpi-meta">
+                                    <span>This Period</span>
+                                    <span class="hb-trend hb-trend-down" id="haExpensePct">↑ 0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ha-kpi-card">
+                            <div class="ha-kpi-icon ha-icon-indigo" aria-hidden="true">
+                                <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-2.28c.59-.35 1-.98 1-1.72V9c0-.74-.41-1.37-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/><circle cx="16" cy="12" r="1.5"/></svg>
+                            </div>
+                            <div class="ha-kpi-body">
+                                <div class="ha-kpi-label">Current Balance</div>
+                                <div class="ha-kpi-value" id="haKpiBalance">৳ 0</div>
+                                <div class="ha-kpi-meta">
+                                    <span id="haTillDate">Till Today</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ha-kpi-card">
+                            <div class="ha-kpi-icon ha-icon-amber" aria-hidden="true">
+                                <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"/></svg>
+                            </div>
+                            <div class="ha-kpi-body">
+                                <div class="ha-kpi-label">My Balance</div>
+                                <div class="ha-kpi-value" id="haKpiMyBalance">৳ 0</div>
+                                <div class="ha-kpi-meta">
+                                    <span id="haMyBalanceMember">Personal balance</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Middle Row: Account Overview Chart + Payment Options -->
+                    <div class="ha-split-grid">
+                        <div class="hm-card ha-chart-card">
+                            <div class="ha-card-head">
+                                <h3>Account Overview</h3>
+                                <div class="ha-legend">
+                                    <span><i class="ha-dot ha-dot-green"></i>Deposits</span>
+                                    <span><i class="ha-dot ha-dot-red"></i>Expenses</span>
+                                    <span><i class="ha-dot ha-dot-blue"></i>Balance</span>
+                                </div>
+                            </div>
+                            <div class="ha-chart-wrap">
                                 <canvas id="analyticsChart"></canvas>
                             </div>
                         </div>
 
-                        <div class="card" style="margin-top:15px">
-                            <h2 style="font-size:17px" data-i18n="memberWiseHisab">Member Wise Hisab</h2>
-                            <div id="memberSummaryList"></div>
+                        <div class="hm-card ha-payment-card">
+                            <div class="ha-card-head">
+                                <h3>Payment Options</h3>
+                            </div>
+                            <div class="ha-payment-info">
+                                <div class="ha-payment-icon" aria-hidden="true">💳</div>
+                                <p>Pay through bKash, Nagad, or QR code.</p>
+                            </div>
+                            <button type="button" class="ha-pay-online-btn" onclick="openPaymentModal()">
+                                Open Payment Options
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: Recent Transactions + Account Summary -->
+                    <div class="ha-split-grid">
+                        <div class="hm-card ha-tx-card">
+                            <div class="ha-tx-head">
+                                <h3>Recent Transactions</h3>
+                                <div class="ha-tx-actions">
+                                    <button type="button" class="ha-btn-deposit" onclick="openAccountTxModal('income')">+ Add Deposit</button>
+                                    <button type="button" class="ha-btn-expense" onclick="openAccountTxModal('expense')">+ Add Expense</button>
+                                    <select id="haTxTypeFilter" class="ha-tx-select" onchange="handleAccountTxTypeFilter(this.value)" aria-label="Transaction type filter">
+                                        <option value="all">All Transactions</option>
+                                        <option value="income">Deposits Only</option>
+                                        <option value="expense">Expenses Only</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="hm-table-wrap">
+                                <table class="ha-tx-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Date</th>
+                                            <th>Type</th>
+                                            <th>Category</th>
+                                            <th>Description</th>
+                                            <th>Member / By</th>
+                                            <th class="hm-th-right">Amount (৳)</th>
+                                            <th class="hm-th-right">Balance (৳)</th>
+                                            <th class="hm-th-center"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="haTxTableBody"></tbody>
+                                </table>
+                            </div>
+
+                            <div class="ha-tx-footer">
+                                <button type="button" class="ha-view-all-btn" id="haViewAllBtn" onclick="toggleShowAllTransactions()">View All Transactions →</button>
+                            </div>
                         </div>
 
+                        <div class="hm-card ha-summary-card">
+                            <div class="ha-card-head">
+                                <h3>Account Summary</h3>
+                            </div>
+                            <div class="ha-sum-rows">
+                                <div class="ha-sum-row">
+                                    <span>👥 Total Members</span>
+                                    <strong id="haSumMembers">0</strong>
+                                </div>
+                                <div class="ha-sum-row">
+                                    <span>☑️ Members Cleared</span>
+                                    <strong id="haSumCleared">0</strong>
+                                </div>
+                                <div class="ha-sum-row">
+                                    <span>🕒 Members Due</span>
+                                    <strong id="haSumDue">0</strong>
+                                </div>
+                                <hr class="ha-sum-divider">
+                                <div class="ha-sum-row">
+                                    <span>🟢 Total Deposit (All Time)</span>
+                                    <strong class="ha-bd-pos" id="haSumAllDep">৳ 0</strong>
+                                </div>
+                                <div class="ha-sum-row">
+                                    <span>🔴 Total Expense (All Time)</span>
+                                    <strong class="ha-bd-neg" id="haSumAllExp">৳ 0</strong>
+                                </div>
+                            </div>
+                            <div class="ha-overall-box">
+                                <div class="ha-overall-label">
+                                    <span class="ha-overall-icon" aria-hidden="true">💳</span>
+                                    <span>Overall Balance</span>
+                                </div>
+                                <strong id="haOverallBalance">৳ 0</strong>
+                            </div>
+                            <button type="button" class="hb-pill-btn" style="width:100%;margin-top:10px" onclick="window.print()">🖨️ Print Report</button>
+                        </div>
                     </div>
+
+                    <!-- Member Wise Hisab (compact expandable card preserving existing data) -->
+                    <div class="hm-card" style="padding:18px 20px">
+                        <div class="ha-card-head" style="margin-bottom:8px">
+                            <h3>Member Wise Hisab</h3>
+                            <span style="font-size:12px;color:var(--hb-muted)">মিল রেট অনুযায়ী প্রতিটি সদস্যের চূড়ান্ত হিসাব</span>
+                        </div>
+                        <div id="memberSummaryList"></div>
+                    </div>
+
+                    <!-- Legacy Compatibility IDs -->
+                    <div class="hidden" aria-hidden="true">
+                        <strong id="income">৳0</strong>
+                        <strong id="expense">৳0</strong>
+                        <div id="balance">৳0</div>
+                        <div id="entriesCount">0</div>
+                        <div id="accountsAvatar">A</div>
+                        <strong id="messAccountSummary"></strong>
+                    </div>
+
                 </div>
             </section>
 
@@ -978,46 +1393,31 @@
                 </div>
             </section>
 
-            <section id="history" class="page">
-                <div class="card">
-                    <h2>History</h2>
-                    <div id="historyList">
-                        <p class="locked">No activity yet.</p>
-                    </div>
-                </div>
-            </section>
-
             <section id="managerPanel" class="page">
                 <div class="card manager-card">
-                    <div class="manager-title">
-                        <div>
-                            <h2>Manager</h2>
-                            <p class="locked">Manager controls are protected by a PIN.</p>
-                        </div>
-                        <div style="display:flex;align-items:center;gap:10px;">
-                            <button id="managerLockState" class="manager-lock-btn" type="button" onclick="toggleManagerLock()">🔒 Locked</button>
-                            <button class="close manager-close" onclick="closeManagerPanel()" title="Close">✕</button>
-                        </div>
-                    </div>
-
-                    <div id="managerControls">
-                        <div class="manager-section">
+                    <div id="managerControls" class="manager-controls">
+                        <div class="manager-section manager-entry-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">▣</span>
                                 <div class="setting-text"><strong>১. হিসাব এন্ট্রি</strong><span>জমা বা খরচ যোগ করুন</span></div>
                             </div>
-                            <button class="btn btn-primary" onclick="openEntryPage()">+ Add Entry</button>
-                            <button class="btn btn-light" style="margin-top:8px" onclick="openVoiceModal()">🎙️ ভয়েস দিয়ে বাজার লিখুন</button>
+                            <div class="manager-entry-actions">
+                                <button class="btn btn-primary" onclick="openEntryPage()">+ Add Entry</button>
+                                <button class="btn btn-light" onclick="openVoiceModal()">🎙️ ভয়েস দিয়ে বাজার লিখুন</button>
+                            </div>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-edit-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">✎</span>
                                 <div class="setting-text"><strong>২. মিলের হিসাব এডিট</strong><span>সব member-এর লিস্ট থেকে মিল সংখ্যা লিখুন</span></div>
                             </div>
                             <button class="btn btn-primary" onclick="openMealEditPage()">✎ মিলের হিসাব এডিট করুন</button>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-cutoff-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">⏰</span>
                                 <div class="setting-text"><strong>৩. মিল অন/অফ করার সময়সীমা</strong><span>এই সময়ের পরে সাধারণ member নিজের মিল টগল করতে পারবে না</span></div>
                             </div>
                             <div class="meal-time-row">
@@ -1035,6 +1435,7 @@
 
                         <div class="manager-section manager-menu-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">🍲</span>
                                 <div class="setting-text"><strong>৪. আজকের রান্নার মেনু</strong><span>Home page-এ দুই বেলার কী কী রান্না হবে সেট করুন। এই অংশটি Manager PIN দিয়ে Unlock করার পরেই পরিবর্তন করা যাবে।</span></div>
                             </div>
                             <div class="manager-menu-grid">
@@ -1069,16 +1470,18 @@
                             <button class="btn btn-primary" onclick="saveHomeCookingMenu()">✓ Save Today's Menu</button>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-notice-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">📢</span>
                                 <div class="setting-text"><strong>৫. Manager Notification</strong><span>Send a notification to members</span></div>
                             </div>
                             <input id="managerNotice" type="text" placeholder="Write notification">
                             <button class="btn btn-accent" onclick="sendManagerNotification()">Send Notification</button>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-current-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">👤</span>
                                 <div class="setting-text"><strong>৬. Current Manager</strong><span>Choose who controls the manager system</span></div>
                             </div>
                             <select id="managerSelect"></select>
@@ -1087,64 +1490,84 @@
                             <button class="btn btn-primary" onclick="setManager()">Set Manager</button>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-pin-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">🔒</span>
                                 <div class="setting-text"><strong>৭. Manager PIN</strong><span>Change the PIN used to unlock these controls</span></div>
                             </div>
                             <button class="btn btn-light" onclick="changeManagerPin()">Change PIN</button>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-payment-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">💳</span>
                                 <div class="setting-text"><strong>৭.১ bKash/Nagad পেমেন্ট ও QR সেটআপ</strong><span>মেম্বাররা এই নম্বর বা QR কোড স্ক্যান করে টাকা পাঠাবে</span></div>
                             </div>
-                            <label style="font-size:12px;color:var(--muted)">বিকাশ নম্বর</label>
-                            <input id="bkashNumberInput" type="tel" placeholder="01XXXXXXXXX">
-                            <label style="font-size:12px;color:var(--muted);margin-top:8px">বিকাশ QR Code ছবি (ঐচ্ছিক — না দিলে নম্বর থেকে অটো QR তৈরি হবে)</label>
-                            <div class="qr-upload-row">
-                                <input id="bkashQrInput" type="file" accept="image/*" onchange="handleQrUpload('bkash', event)">
-                                <button type="button" class="btn btn-light qr-clear-btn" onclick="clearQrImage('bkash')">মুছুন</button>
+                            <div class="manager-payment-methods-grid">
+                                <div class="manager-payment-method">
+                                    <strong class="manager-payment-method-title">বিকাশ</strong>
+                                    <label style="font-size:12px;color:var(--muted)">বিকাশ নম্বর</label>
+                                    <input id="bkashNumberInput" type="tel" placeholder="01XXXXXXXXX">
+                                    <label style="font-size:12px;color:var(--muted);margin-top:8px">বিকাশ QR Code ছবি (ঐচ্ছিক — না দিলে নম্বর থেকে অটো QR তৈরি হবে)</label>
+                                    <div class="qr-upload-row">
+                                        <input id="bkashQrInput" type="file" accept="image/*" onchange="handleQrUpload('bkash', event)">
+                                        <button type="button" class="btn btn-light qr-clear-btn" onclick="clearQrImage('bkash')">মুছুন</button>
+                                    </div>
+                                    <img id="bkashQrPreview" class="qr-admin-preview hidden" alt="bKash QR Preview">
+                                </div>
+                                <div class="manager-payment-method">
+                                    <strong class="manager-payment-method-title">নগদ</strong>
+                                    <label style="font-size:12px;color:var(--muted)">নগদ নম্বর</label>
+                                    <input id="nagadNumberInput" type="tel" placeholder="01XXXXXXXXX">
+                                    <label style="font-size:12px;color:var(--muted);margin-top:8px">নগদ QR Code ছবি (ঐচ্ছিক)</label>
+                                    <div class="qr-upload-row">
+                                        <input id="nagadQrInput" type="file" accept="image/*" onchange="handleQrUpload('nagad', event)">
+                                        <button type="button" class="btn btn-light qr-clear-btn" onclick="clearQrImage('nagad')">মুছুন</button>
+                                    </div>
+                                    <img id="nagadQrPreview" class="qr-admin-preview hidden" alt="Nagad QR Preview">
+                                </div>
                             </div>
-                            <img id="bkashQrPreview" class="qr-admin-preview hidden" alt="bKash QR Preview">
-
-                            <label style="font-size:12px;color:var(--muted);margin-top:10px">নগদ নম্বর</label>
-                            <input id="nagadNumberInput" type="tel" placeholder="01XXXXXXXXX">
-                            <label style="font-size:12px;color:var(--muted);margin-top:8px">নগদ QR Code ছবি (ঐচ্ছিক)</label>
-                            <div class="qr-upload-row">
-                                <input id="nagadQrInput" type="file" accept="image/*" onchange="handleQrUpload('nagad', event)">
-                                <button type="button" class="btn btn-light qr-clear-btn" onclick="clearQrImage('nagad')">মুছুন</button>
-                            </div>
-                            <img id="nagadQrPreview" class="qr-admin-preview hidden" alt="Nagad QR Preview">
 
                             <label style="font-size:12px;color:var(--muted);margin-top:10px">আজকের বাজার কার?</label>
                             <select id="bazaarDutySelect"></select>
                             <button class="btn btn-primary" style="margin-top:10px" onclick="savePaymentSettings()">💾 পেমেন্ট সেটিংস সেভ করুন</button>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-add-member-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">👥</span>
                                 <div class="setting-text"><strong>৮. Members যোগ করুন</strong><span>নতুন member যোগ করুন</span></div>
                             </div>
                             <div id="memberList"></div>
                             <button class="btn btn-light" onclick="manageMembers()">+ Add Member</button>
                         </div>
 
-                        <div class="manager-section">
+                        <div class="manager-section manager-info-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">👤</span>
                                 <div class="setting-text"><strong>৯. Member Info</strong><span>সব member-এর নাম, নম্বর দেখুন এবং প্রয়োজন হলে remove করুন</span></div>
                             </div>
-                            <button class="btn btn-light" onclick="openMemberInfoPage()">👥 Member Info</button>
+                            <div class="manager-member-info-wrap">
+                                <table class="member-info-table manager-member-info-table">
+                                    <thead>
+                                        <tr><th>Name</th><th>Room</th><th>Phone Number</th><th>Action</th></tr>
+                                    </thead>
+                                    <tbody id="managerMemberInfoTableBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="manager-info-actions">
+                                <button type="button" class="btn btn-light" onclick="openMemberInfoPage()">👥 Full Member Info</button>
+                                <button class="btn btn-primary manager-save-btn" onclick="saveManagerChanges()">✓ Save Changes</button>
+                            </div>
                         </div>
 
-                        <div class="manager-save-bar">
-                            <button class="btn btn-primary manager-save-btn" onclick="saveManagerChanges()">✓ Save Changes</button>
-                        </div>
-
-                        <div class="manager-section">
+                        <div class="manager-section manager-danger-section">
                             <div class="setting">
+                                <span class="manager-section-icon" aria-hidden="true">🗑️</span>
                                 <div class="setting-text"><strong>১০. Monthly Data</strong><span>পুরো মাসের হিসাব মুছে ফেলুন</span></div>
                             </div>
                             <button class="btn btn-danger" onclick="resetMonthlyData()">🗑️ পুরো মাসের হিসাব Delete করুন</button>
+                            <small class="manager-danger-warning">⚠ সতর্কতা: এই অপারেশনের পরে ডেটা পুনরুদ্ধার করা যাবে না।</small>
                         </div>
                     </div>
                 </div>
@@ -1221,31 +1644,41 @@
                 </div>
                 <h3 id="profileDisplayName" style="margin:6px 0 2px;font-size:22px"></h3>
                 <small class="locked">Account Information</small>
+                <div class="profile-summary">
+                    <div class="profile-summary-item">
+                        <span>মোট জমা</span>
+                        <strong id="profilePaidAmount">৳ 0</strong>
+                    </div>
+                    <div class="profile-summary-item">
+                        <span>My Balance</span>
+                        <strong id="profileBalanceAmount">৳ 0</strong>
+                    </div>
+                    <div class="profile-summary-item">
+                        <span>মোট মিল</span>
+                        <strong id="profileMealCount">0</strong>
+                    </div>
+                </div>
                 <br><br>
 
                 <label>Name</label>
                 <input id="profileName" type="text">
-                <label>Number</label>
+                <label>Phone Number</label>
                 <input id="profileNumber" type="tel">
                 <label>Gmail</label>
                 <input id="profileEmail" type="email">
                 <label>Birthday</label>
                 <input id="profileBirthday" type="date">
-                <button class="btn btn-primary hidden" onclick="saveProfile()">Save Profile</button>
+                <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
             </div>
 
             <div class="settings-list" style="margin-top:18px">
                 <div class="setting">
                     <div class="setting-text"><strong>Settings</strong><span>Theme, language, members and manager</span></div><button class="link-btn arrow-btn" onclick="openSettingsInsideProfile()" aria-label="Open Settings">→</button></div>
-                <div class="setting">
-                    <div class="setting-text"><strong>History</strong><span>Account and activity history</span></div><button class="link-btn arrow-btn" onclick="openHistoryInsideProfile()" aria-label="Open History">→</button></div>
-                <div class="setting">
-                    <div class="setting-text"><strong>Download PDF</strong></div><button class="link-btn" onclick="downloadPdfReport()">Download</button></div>
             </div>
 
             <div id="profileSettingsArea" class="card hidden" style="display:none;margin-top:15px;text-align:left;border-radius:18px">
                 <div class="modal-head">
-                    <h3>Settings</h3><button class="close" onclick="closeProfileSubPage('settings')">✕</button></div>
+                    <h3>Settings</h3><button class="close" onclick="closeProfileSubPage()">✕</button></div>
                 <div class="setting">
                     <div class="setting-text"><strong>Name</strong><span>Change your profile name</span></div><button class="link-btn" onclick="editSetting('name')">Change</button></div>
                 <div class="setting">
@@ -1255,7 +1688,7 @@
                 <div class="setting">
                     <div class="setting-text"><strong>Birthday</strong><span>Change your date of birth</span></div><button class="link-btn" onclick="editSetting('birthday')">Change</button></div>
                 <div class="setting">
-                    <div class="setting-text"><strong>Theme</strong><span>Change appearance</span></div><button class="link-btn" onclick="toggleTheme()">Light / Dark</button></div>
+                    <div class="setting-text"><strong>Theme</strong><span>Change appearance</span></div><button id="profileThemeToggle" class="link-btn" onclick="toggleTheme()">🌙 Dark Mode</button></div>
                 <div class="setting">
                     <div class="setting-text"><strong>Language</strong><span>বাংলা / English</span></div><button class="link-btn" onclick="toggleLanguage()">Switch</button></div>
                 <div class="setting">
@@ -1268,68 +1701,7 @@
                 </div>
             </div>
 
-            <div id="profileHistoryArea" class="card hidden" style="display:none;margin-top:15px;text-align:left;border-radius:18px">
-                <div class="modal-head">
-                    <h3>History</h3><button class="close" onclick="closeProfileSubPage('history')">✕</button></div>
-                <div id="profileHistoryList"></div>
-            </div>
-
             <button class="btn btn-danger" onclick="logout()">Log Out</button>
-        </div>
-    </div>
-
-    <!-- Settings Page -->
-    <div id="settingsPage" class="modal page-screen">
-        <div class="modal-box page-box">
-            <div class="modal-head">
-                <button class="link-btn back-btn" onclick="closeSettingsPage()" aria-label="Back">← Back</button>
-                <h2>Settings</h2>
-            </div>
-
-            <div class="card settings-list" style="box-shadow:none;margin:0">
-                <div class="setting setting-editable" id="settingRowName">
-                    <div class="setting-text"><strong>Name</strong><span>Change your profile name</span></div>
-                    <button class="settings-action" onclick="editSetting('name')" aria-label="Change name">✎</button>
-                </div>
-                <div id="settingEditorName" class="setting-editor hidden"></div>
-                <div class="setting setting-editable" id="settingRowPhone">
-                    <div class="setting-text"><strong>Phone Number</strong><span>Change your phone number</span></div>
-                    <button class="settings-action" onclick="editSetting('phone')" aria-label="Change phone number">✎</button>
-                </div>
-                <div id="settingEditorPhone" class="setting-editor hidden"></div>
-                <div class="setting setting-editable" id="settingRowBirthday">
-                    <div class="setting-text"><strong>Birthday</strong><span>Change your date of birth</span></div>
-                    <button class="settings-action" onclick="editSetting('birthday')" aria-label="Change birthday">✎</button>
-                </div>
-                <div id="settingEditorBirthday" class="setting-editor hidden"></div>
-                <div class="setting">
-                    <div class="setting-text"><strong>User Privacy</strong><span>Choose who can view your profile information</span></div>
-                    <select id="privacySelect" class="privacy-select" onchange="savePrivacySetting(this.value)">
-          <option value="private">Private</option>
-          <option value="members">Members Only</option>
-          <option value="public">Public</option>
-        </select>
-                </div>
-                <div class="setting">
-                    <div class="setting-text"><strong>Language</strong><span>বাংলা / English</span></div>
-                    <button class="settings-action" onclick="toggleLanguage()" aria-label="Change language">文</button>
-                </div>
-            </div>
-
-            <div id="standaloneSettingEditor" class="hidden"></div>
-        </div>
-    </div>
-
-    <!-- History Page -->
-    <div id="historyPage" class="modal page-screen">
-        <div class="modal-box page-box">
-            <div class="modal-head">
-                <button class="link-btn back-btn" onclick="closeHistoryPage()" aria-label="Back">← Back</button>
-                <h2>History</h2>
-            </div>
-            <div class="card" style="box-shadow:none;margin:0">
-                <div id="standaloneHistoryList"></div>
-            </div>
         </div>
     </div>
 
@@ -1408,9 +1780,9 @@
             <span class="bnav-icon">🏠</span>
             <span class="bnav-label">Home</span>
         </button>
-        <button class="bnav-btn" onclick="tab('meals', this); activateBottomNav(this)">
-            <span class="bnav-icon">🍽️</span>
-            <span class="bnav-label">Meals</span>
+        <button class="bnav-btn" onclick="openProfileFromNavigation(this)">
+            <span class="bnav-icon">👤</span>
+            <span class="bnav-label">My Profile</span>
         </button>
         <button class="bnav-btn" onclick="tab('accounts', this); activateBottomNav(this)">
             <span class="bnav-icon">💰</span>
@@ -1475,6 +1847,46 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <!-- ===== ADD DEPOSIT / EXPENSE MODAL (Inside Accounts) ===== -->
+    <div id="accountTxModal" class="payment-modal-overlay hidden" onclick="if(event.target===this) closeAccountTxModal()">
+        <div class="payment-modal-box">
+            <div class="payment-modal-head">
+                <h3 id="txModalTitle">Add Deposit</h3>
+                <button class="close" onclick="closeAccountTxModal()">✕</button>
+            </div>
+            <div class="payment-tabs" style="margin-bottom:14px">
+                <button type="button" id="txTypeIncomeBtn" class="pay-tab active" onclick="setAccountTxModalType('income')">↓ Deposit (জমা)</button>
+                <button type="button" id="txTypeExpenseBtn" class="pay-tab" onclick="setAccountTxModalType('expense')">↗ Expense (খরচ)</button>
+            </div>
+            <div class="payment-form">
+                <label id="txMemberLabel">Member</label>
+                <select id="txMemberSelect" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px"></select>
+
+                <label>Category</label>
+                <select id="txCategorySelect" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px"></select>
+
+                <label>Description</label>
+                <input id="txDescInput" type="text" placeholder="যেমন: May মাসের জমা / বাজার খরচ">
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <div>
+                        <label>Amount (৳)</label>
+                        <input id="txAmountInput" type="number" min="1" placeholder="৳">
+                    </div>
+                    <div>
+                        <label>Date</label>
+                        <input id="txDateInput" type="date">
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+                    <button type="button" class="btn btn-light" style="width:auto;margin:0;padding:10px 16px" onclick="closeAccountTxModal()">Cancel</button>
+                    <button type="button" id="txSaveBtn" class="btn btn-primary" style="width:auto;margin:0;padding:10px 18px" onclick="saveAccountTx()">Save Deposit</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- ===== ADD / EDIT MEMBER MODAL ===== -->
     <div id="memberFormModal" class="payment-modal-overlay hidden" onclick="if(event.target===this) closeMemberFormModal()">
@@ -1551,7 +1963,7 @@
     <script src="firebase-config.js?v=6"></script>
     <script src="emailjs-config.js?v=6"></script>
     <script src="lang.js?v=6"></script>
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 </body>
 
 </html>
